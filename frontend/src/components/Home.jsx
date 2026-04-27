@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import StationRow, { AQI_INFO } from './StationCard.jsx'
 import AQIMap from './Map.jsx'
+import StationPanel from './StationPanel.jsx'
 import './Home.css'
 
 const STATIONS = [
@@ -32,6 +33,7 @@ const AQI_LEGEND = [
 function Home() {
   const [zone, setZone] = useState('Sve zone')
   const [timeRange, setTimeRange] = useState('1 sat')
+  const [selectedStation, setSelectedStation] = useState(null)
 
   const filtered = zone === 'Sve zone'
     ? STATIONS
@@ -92,7 +94,14 @@ function Home() {
         <button className="export-btn">Export u Excel</button>
       </div>
 
-      <AQIMap stations={STATIONS} />
+      <AQIMap stations={STATIONS} onStationClick={setSelectedStation} />
+
+      {selectedStation && (
+        <StationPanel
+          station={selectedStation}
+          onClose={() => setSelectedStation(null)}
+        />
+      )}
 
       <div className="table-wrapper">
         <table className="stations-table">
