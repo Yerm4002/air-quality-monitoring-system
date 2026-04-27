@@ -1,0 +1,77 @@
+.map-section {
+  background: white;
+  border: 1px solid #d4dce8;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.map-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #f5f8fc;
+  border-bottom: 1px solid #d4dce8;
+}
+
+.map-section-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0d3560;
+}
+
+.map-section-hint {
+  font-size: 0.76rem;
+  color: #8a9aaa;
+}
+
+.leaflet-map {
+  height: 420px;
+  width: 100%;
+}
+
+/* Tooltip */
+.map-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 170px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.map-tooltip strong {
+  font-size: 0.88rem;
+  color: #0d3560;
+}
+
+.map-tooltip-aqi {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  align-self: flex-start;
+}
+
+.map-tooltip-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.map-tooltip-table td {
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  color: #2c3e50;
+}
+
+.map-tooltip-table td:first-child {
+  font-weight: 600;
+  color: #5a6a7a;
+  padding-left: 0;
+}
+
+.map-tooltip-time {
+  font-size: 0.73rem;
+  color: #9aabb0;
+  margin-top: 2px;
+}
