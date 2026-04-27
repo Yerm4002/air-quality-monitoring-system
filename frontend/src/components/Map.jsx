@@ -16,12 +16,12 @@ const STATION_COORDS = {
   10: [43.9917, 18.1786],
 }
 
-function AQIMap({ stations }) {
+function AQIMap({ stations, onStationClick }) {
   return (
     <div className="map-section">
       <div className="map-section-header">
         <h2 className="map-section-title">Karta mjernih postaja</h2>
-        <span className="map-section-hint">Zadržite pokazivač na postaji za detalje</span>
+        <span className="map-section-hint">Kliknite na postaju za statistiku</span>
       </div>
       <MapContainer
         center={[44.35, 18.05]}
@@ -49,6 +49,7 @@ function AQIMap({ stations }) {
                 opacity: 1,
                 fillOpacity: 0.92,
               }}
+              eventHandlers={{ click: () => onStationClick(station) }}
             >
               <Tooltip>
                 <div className="map-tooltip">
