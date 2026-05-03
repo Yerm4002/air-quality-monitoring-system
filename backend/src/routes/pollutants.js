@@ -1,12 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const supabase = require('../db');
 
-// GET /api/pollutants - svi korisnici
+// GET /api/pollutants
 router.get('/', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM pollutants ORDER BY pollutant_id');
-    res.json({ pollutants: result.rows });
+    const { data, error } = await supabase
+      .from('pollutants')
+      .select('*')
+      .order('pollutant_id');
+
+    if (error) throw error;
+    res.json({ pollutants: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
