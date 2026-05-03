@@ -1,23 +1,22 @@
 const fs = require('fs');
 const path = require('path');
 const iconv = require('iconv-lite');
-const pool = require('../db');
+const supabase = require('../db');
 
 const FILE_PATH = path.join(__dirname, '../../data/hourly mean values-merima.txt');
+const TRACKER_PATH = path.join(__dirname, '../../data/tracker.json');
 const COLLECT = new Set(['PM10', 'CO', 'NO2', 'SO2', 'O3']);
 
-async function ensureFileTracker() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS file_tracker (
-      id SERIAL PRIMARY KEY,
-      last_row_index INTEGER DEFAULT 3,
-      updated_at TIMESTAMP DEFAULT NOW()
-    )
-  `);
-  const result = await pool.query('SELECT id FROM file_tracker LIMIT 1');
-  if (result.rows.length === 0) {
-    await pool.query('INSERT INTO file_tracker (last_row_index) VALUES (3)');
+function getLastRowIndex() {
+  if (!fs.existsSync(TRACKER_PATH)) {
+    fs.writeFileSync(TRACKER_PATH, JSON.stringify({ last_row_index: 3 }));
+    return 3;
   }
+  return JSON.parse(fs.readFileSync(TRACKER_PATH)).last_row_index;
+}
+
+function saveLastRowIndex(index) {
+  fs.writeFileSync(TRACKER_PATH, JSON.stringify({ last_row_index: index }));
 }
 
 function parseFile() {
@@ -46,28 +45,24 @@ function getAlertLevel(value, limit) {
 }
 
 async function collectData() {
-  await ensureFileTracker();
-
+  const rowIndex = getLastRowIndex();
   const rows = parseFile();
-  const { rows: [tracker] } = await pool.query('SELECT id, last_row_index FROM file_tracker LIMIT 1');
-  const rowIndex = tracker.last_row_index;
 
   if (rowIndex >= rows.length) {
-    console.log('[DataCollector] No new rows to process.');
+    console.log('[DataCollector] Nema novih redova za obradu.');
     return;
   }
 
   const dataRow = rows[rowIndex];
   if (!dataRow || !dataRow[0]?.trim()) {
-    console.log(`[DataCollector] Row ${rowIndex} is empty, skipping.`);
-    await pool.query('UPDATE file_tracker SET last_row_index = $1, updated_at = NOW() WHERE id = $2', [rowIndex + 1, tracker.id]);
+    saveLastRowIndex(rowIndex + 1);
     return;
   }
 
   const columnMap = buildColumnMap(rows);
 
-  const { rows: stations } = await pool.query('SELECT station_id, station_name FROM stations');
-  const { rows: pollutants } = await pool.query('SELECT pollutant_id, name, limit_value FROM pollutants');
+  const { data: stations } = await supabase.from('stations').select('station_id, station_name');
+  const { data: pollutants } = await supabase.from('pollutants').select('pollutant_id, name, limit_value');
 
   const stationMap = Object.fromEntries(stations.map(s => [s.station_name, s.station_id]));
   const pollutantMap = Object.fromEntries(pollutants.map(p => [p.name, { id: p.pollutant_id, limit: parseFloat(p.limit_value) }]));
@@ -88,30 +83,27 @@ async function collectData() {
     const value = parseFloat(rawValue);
     if (isNaN(value)) continue;
 
-    await pool.query(
-      `INSERT INTO measurements (station_id, pollutant_id, value, validation_status)
-       VALUES ($1, $2, $3, 'pending')`,
-      [stationId, pollutant.id, value]
-    );
+    await supabase.from('measurements').insert({
+      station_id: stationId,
+      pollutant_id: pollutant.id,
+      value,
+      validation_status: 'pending'
+    });
     inserted++;
 
     if (value > pollutant.limit) {
       const level = getAlertLevel(value, pollutant.limit);
-      await pool.query(
-        `INSERT INTO alerts (station_id, pollutant_id, alert_level, message)
-         VALUES ($1, $2, $3, $4)`,
-        [stationId, pollutant.id, level,
-          `${param} vrijednost ${value} premašuje granicu ${pollutant.limit}`]
-      );
+      await supabase.from('alerts').insert({
+        station_id: stationId,
+        pollutant_id: pollutant.id,
+        alert_level: level,
+        message: `${param} vrijednost ${value} premašuje granicu ${pollutant.limit}`
+      });
       alertCount++;
     }
   }
 
-  await pool.query(
-    'UPDATE file_tracker SET last_row_index = $1, updated_at = NOW() WHERE id = $2',
-    [rowIndex + 1, tracker.id]
-  );
-
+  saveLastRowIndex(rowIndex + 1);
   console.log(`[DataCollector] Red ${rowIndex} obrađen: ${inserted} mjerenja, ${alertCount} upozorenja.`);
 }
 

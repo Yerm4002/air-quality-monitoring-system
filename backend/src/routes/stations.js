@@ -1,21 +1,26 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
 
-// GET /api/stations - svi korisnici
+// GET /api/stations
 router.get('/', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM stations ORDER BY station_id');
-    res.json({ stations: result.rows });
+    const { data, error } = await supabase
+      .from('stations')
+      .select('*')
+      .order('station_id');
+
+    if (error) throw error;
+    res.json({ stations: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// POST /api/stations - samo admin
+// POST /api/stations (admin only)
 router.post('/', authenticateToken, authorizeRoles('admin'), async (req, res) => {
   const { station_name, city, latitude, longitude, installation_date, status } = req.body;
 
@@ -24,13 +29,14 @@ router.post('/', authenticateToken, authorizeRoles('admin'), async (req, res) =>
   }
 
   try {
-    const result = await pool.query(
-      `INSERT INTO stations (station_name, city, latitude, longitude, installation_date, status)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING *`,
-      [station_name, city, latitude, longitude, installation_date, status || 'active']
-    );
-    res.status(201).json({ station: result.rows[0] });
+    const { data, error } = await supabase
+      .from('stations')
+      .insert({ station_name, city, latitude, longitude, installation_date, status: status || 'active' })
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.status(201).json({ station: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });

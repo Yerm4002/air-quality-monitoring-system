@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const pool = require('../db');
+const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
 require('dotenv').config();
@@ -11,6 +11,7 @@ const VALID_ROLES = ['admin', 'scientist', 'worker'];
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
+  console.log('REGISTER HIT', req.body);
   const { name, email, password } = req.body;
 
   if (!name || !email || !password) {
@@ -18,21 +19,27 @@ router.post('/register', async (req, res) => {
   }
 
   try {
-    const existing = await pool.query(
-      'SELECT id FROM users WHERE email = $1', [email]
-    );
-    if (existing.rows.length > 0) {
+    const { data: existing } = await supabase
+      .from('users')
+      .select('id')
+      .eq('email', email)
+      .single();
+
+    if (existing) {
       return res.status(409).json({ error: 'Email već postoji' });
     }
 
     const password_hash = await bcrypt.hash(password, 10);
 
-    const result = await pool.query(
-      'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role',
-      [name, email, password_hash, 'javnost']
-    );
+    const { data, error } = await supabase
+      .from('users')
+      .insert({ name, email, password_hash, role: 'worker' })
+      .select('id, name, email, role')
+      .single();
 
-    res.status(201).json({ user: result.rows[0] });
+    if (error) throw error;
+
+    res.status(201).json({ user: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
@@ -44,12 +51,13 @@ router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const result = await pool.query(
-      'SELECT * FROM users WHERE email = $1', [email]
-    );
-    const user = result.rows[0];
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', email)
+      .single();
 
-    if (!user) {
+    if (error || !user) {
       return res.status(401).json({ error: 'Pogrešan email ili lozinka' });
     }
 
@@ -75,45 +83,77 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// GET /api/auth/me  (protected)
+// GET /api/auth/me (protected)
 router.get('/me', authenticateToken, async (req, res) => {
   try {
-    const result = await pool.query(
-      'SELECT id, name, email, role FROM users WHERE id = $1',
-      [req.user.id]
-    );
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, name, email, role')
+      .eq('id', req.user.id)
+      .single();
 
-    if (!result.rows[0]) {
+    if (error || !data) {
       return res.status(404).json({ error: 'Korisnik nije pronađen' });
     }
 
-    res.json({ user: result.rows[0] });
+    res.json({ user: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// PUT /api/auth/users/:id/role  (admin only)
+// PUT /api/auth/users/:id/role (admin only)
 router.put('/users/:id/role', authenticateToken, authorizeRoles('admin'), async (req, res) => {
   const { role } = req.body;
-  const { id } = req.params;
 
   if (!VALID_ROLES.includes(role)) {
     return res.status(400).json({ error: 'Nevažeća uloga' });
   }
 
   try {
-    const result = await pool.query(
-      'UPDATE users SET role = $1 WHERE id = $2 RETURNING id, name, email, role',
-      [role, id]
-    );
+    const { data, error } = await supabase
+      .from('users')
+      .update({ role })
+      .eq('id', req.params.id)
+      .select('id, name, email, role')
+      .single();
 
-    if (!result.rows[0]) {
+    if (error || !data) {
       return res.status(404).json({ error: 'Korisnik nije pronađen' });
     }
 
-    res.json({ user: result.rows[0] });
+    res.json({ user: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// POST /api/auth/setup-admin - radi samo ako nema admina u bazi
+router.post('/setup-admin', async (req, res) => {
+  const { email } = req.body;
+
+  try {
+    const { data: admins } = await supabase
+      .from('users')
+      .select('id')
+      .eq('role', 'admin');
+
+    if (admins && admins.length > 0) {
+      return res.status(403).json({ error: 'Admin već postoji' });
+    }
+
+    const { data, error } = await supabase
+      .from('users')
+      .update({ role: 'admin' })
+      .eq('email', email)
+      .select('id, name, email, role')
+      .single();
+
+    if (error || !data) return res.status(404).json({ error: 'Korisnik nije pronađen' });
+
+    res.json({ message: 'Admin kreiran', user: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
