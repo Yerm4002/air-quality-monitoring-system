@@ -35,8 +35,10 @@ function Login() {
       localStorage.setItem('role', data.user.role)
       localStorage.setItem('user', JSON.stringify(data.user))
 
-      if (data.user.role === 'admin' || data.user.role === 'scientist' || data.user.role === 'worker') {
+      if (data.user.role === 'admin') {
         navigate('/admin')
+      } else if (data.user.role === 'scientist' || data.user.role === 'worker') {
+        navigate('/validate')
       } else {
         navigate('/')
       }
