@@ -1,33 +1,20 @@
 import { useState } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import myImage from '../assets/images.jpeg'
 import './Navbar.css'
 
 const NAV_ITEMS = [
-  { label: 'Naslovna', submenu: [] },
-  {
-    label: 'Mreže',
-    submenu: ['Državna mreža', 'Lokalne mreže', 'Manuelne postaje'],
-  },
-  {
-    label: 'Podaci',
-    submenu: ['Satni podaci', 'Dnevni podaci', 'Godišnji izvještaji', 'Export podataka'],
-  },
-  {
-    label: 'Servisi',
-    submenu: ['Prognoza kvalitete zraka', 'Upozorenja i alarmi', 'API pristup'],
-  },
-  {
-    label: 'Obavijesti',
-    submenu: ['Prekoračenja graničnih vrijednosti', 'Arhiva obavijesti'],
-  },
-  {
-    label: 'Dokumenti',
-    submenu: ['Godišnji izvještaji', 'Metodologija mjerenja', 'Zakonodavstvo'],
-  },
+  { label: 'Naslovna',   path: '/',           submenu: [] },
+  { label: 'Mreže',      path: '/mreze',      submenu: ['Državna mreža', 'Lokalne mreže', 'Manuelne postaje'] },
+  { label: 'Podaci',     path: '/podaci',     submenu: ['Satni podaci', 'Dnevni podaci', 'Godišnji izvještaji', 'Export podataka'] },
+  { label: 'Servisi',    path: '/servisi',    submenu: ['Prognoza kvalitete zraka', 'Upozorenja i alarmi', 'API pristup'] },
+  { label: 'Obavijesti', path: '/obavijesti', submenu: ['Prekoračenja graničnih vrijednosti', 'Arhiva obavijesti'] },
+  { label: 'Dokumenti',  path: '/dokumenti',  submenu: ['Godišnji izvještaji', 'Metodologija mjerenja', 'Zakonodavstvo'] },
 ]
 
 function Navbar() {
   const [activeMenu, setActiveMenu] = useState(null)
+  const navigate = useNavigate()
 
   return (
     <nav className="navbar">
@@ -41,7 +28,10 @@ function Navbar() {
             </span>
           </div>
         </div>
-        <div className="navbar-emblem">🇧🇦</div>
+        <div className="navbar-right">
+          <NavLink to="/login" className="login-btn">Prijava</NavLink>
+          <div className="navbar-emblem">🇧🇦</div>
+        </div>
       </div>
 
       <div className="navbar-menu">
@@ -52,15 +42,18 @@ function Navbar() {
             onMouseEnter={() => item.submenu.length > 0 && setActiveMenu(item.label)}
             onMouseLeave={() => setActiveMenu(null)}
           >
-            <button className="nav-button">
+            <NavLink
+              to={item.path}
+              className={({ isActive }) => `nav-button ${isActive ? 'nav-button--active' : ''}`}
+            >
               {item.label}
               {item.submenu.length > 0 && <span className="nav-arrow">▾</span>}
-            </button>
+            </NavLink>
             {activeMenu === item.label && item.submenu.length > 0 && (
               <ul className="nav-submenu">
                 {item.submenu.map((sub) => (
                   <li key={sub} className="nav-submenu-item">
-                    <button>{sub}</button>
+                    <button onClick={() => navigate(item.path)}>{sub}</button>
                   </li>
                 ))}
               </ul>
