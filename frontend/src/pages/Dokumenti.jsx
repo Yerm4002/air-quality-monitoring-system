@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import './Page.css'
 import './Dokumenti.css'
+import fileLogo from '../assets/6811255.png'
+import planIcon from '../assets/planning-icon.webp'
+import calibrationLogo from '../assets/calibration-logo.png'
+import methodologyIcon from '../assets/methodology-icon.jpg'
 
 const DOCS = [
   { id: 1, title: 'Godišnji izvještaj o kvaliteti zraka ZDK 2025',       type: 'report',       date: '2026-01-15', size: '4.2 MB', category: 'izvjestaji' },
@@ -25,11 +29,11 @@ const CATEGORIES = [
 ]
 
 const TYPE_ICONS = {
-  report:      '📄',
-  plan:        '📋',
+  report:      <img src={fileLogo} alt="File logo" width={24} height={24}/>,
+  plan:        <img src={planIcon} alt="File logo" width={24} height={24}/>,
   study:       '🔬',
-  calibration: '🔧',
-  methodology: '📘',
+  calibration:  <img src={calibrationLogo} alt="File logo" width={24} height={24}/>,
+  methodology: <img src={ methodologyIcon} alt="File logo" width={40} height={40}/>,
   legislation: '⚖️',
 }
 

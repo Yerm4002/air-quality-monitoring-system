@@ -26,9 +26,9 @@ function Mreze() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1 className="page-title">Mreže mjernih postaja</h1>
+        <h1 className="page-title">Mreže mjernih stanica</h1>
         <p className="page-subtitle">
-          Pregled mjernih mreža i postaja na području Zeničko-dobojskog kantona.
+          Pregled mjernih mreža i stanica na području Zeničko-dobojskog kantona.
         </p>
       </div>
 
