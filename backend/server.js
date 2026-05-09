@@ -8,6 +8,7 @@ const pollutantRoutes = require('./src/routes/pollutants');
 const alertRoutes = require('./src/routes/alerts');
 const publicRoutes = require('./src/routes/public');
 const startDataCollection = require('./src/jobs/collectData');
+const forecastRoutes = require('./src/routes/forecast');
 
 const app = express();
 app.use(express.json());
@@ -26,6 +27,7 @@ app.use('/api/measurements', measurementRoutes);
 app.use('/api/pollutants', pollutantRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/forecast', forecastRoutes);
 
 app.listen(process.env.PORT || 3000, () => {
   console.log(`Server radi na portu ${process.env.PORT || 3000}`);
