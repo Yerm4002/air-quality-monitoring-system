@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../db');
 
-// GET /api/pollutants
+// GET /api/pollutants — returns all pollutants ordered by ID; no authentication required
 router.get('/', async (req, res) => {
   try {
     const { data, error } = await supabase

@@ -4,7 +4,7 @@ const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
 
-// GET /api/alerts
+// GET /api/alerts — returns all alerts ordered by most recent first
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -20,7 +20,7 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// GET /api/alerts/unresolved
+// GET /api/alerts/unresolved — returns only alerts that have not been resolved yet
 router.get('/unresolved', authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -37,8 +37,8 @@ router.get('/unresolved', authenticateToken, async (req, res) => {
   }
 });
 
-// PUT /api/alerts/:id/resolve (admin only)
-router.put('/:id/resolve', authenticateToken, authorizeRoles('admin'), async (req, res) => {
+// PUT /api/alerts/:id/resolve — marks an alert as resolved; admin and data_admin only
+router.put('/:id/resolve', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('alerts')
