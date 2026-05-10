@@ -53,9 +53,36 @@
   font-weight: 400;
 }
 
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .navbar-emblem {
   font-size: 2.2rem;
   opacity: 0.9;
+}
+
+.login-btn {
+  padding: 6px 16px;
+  background: rgba(255,255,255,0.15);
+  color: white;
+  border-radius: 4px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.login-btn:hover {
+  background: rgba(255,255,255,0.28);
+}
+
+.nav-button--active {
+  border-bottom-color: #7ec8e3 !important;
+  color: white !important;
+  background: rgba(255,255,255,0.1);
 }
 
 .navbar-menu {
