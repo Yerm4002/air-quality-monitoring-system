@@ -7,9 +7,10 @@ const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
 require('dotenv').config();
 
-const VALID_ROLES = ['admin', 'scientist', 'worker'];
+// Allowed roles in the system
+const VALID_ROLES = ['admin', 'data_admin', 'station_manager', 'verifier', 'authority'];
 
-// POST /api/auth/register
+// POST /api/auth/register — creates a new user with default role 'station_manager'
 router.post('/register', async (req, res) => {
   console.log('REGISTER HIT', req.body);
   const { name, email, password } = req.body;
@@ -19,6 +20,7 @@ router.post('/register', async (req, res) => {
   }
 
   try {
+    // Check if email is already taken
     const { data: existing } = await supabase
       .from('users')
       .select('id')
@@ -29,11 +31,12 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'Email već postoji' });
     }
 
+    // Hash password before storing
     const password_hash = await bcrypt.hash(password, 10);
 
     const { data, error } = await supabase
       .from('users')
-      .insert({ name, email, password_hash, role: 'worker' })
+      .insert({ name, email, password_hash, role: 'station_manager' })
       .select('id, name, email, role')
       .single();
 
@@ -46,7 +49,7 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// POST /api/auth/login
+// POST /api/auth/login — verifies credentials and returns a signed JWT (8h expiry)
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
@@ -61,12 +64,14 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Pogrešan email ili lozinka' });
     }
 
+    // Compare submitted password against stored hash
     const validPassword = await bcrypt.compare(password, user.password_hash);
 
     if (!validPassword) {
       return res.status(401).json({ error: 'Pogrešan email ili lozinka' });
     }
 
+    // Sign JWT with user id, email and role embedded in the payload
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       process.env.JWT_SECRET,
@@ -83,7 +88,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// GET /api/auth/me (protected)
+// GET /api/auth/me — returns the currently authenticated user's profile
 router.get('/me', authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -103,7 +108,7 @@ router.get('/me', authenticateToken, async (req, res) => {
   }
 });
 
-// PUT /api/auth/users/:id/role (admin only)
+// PUT /api/auth/users/:id/role — admin only; updates a user's role
 router.put('/users/:id/role', authenticateToken, authorizeRoles('admin'), async (req, res) => {
   const { role } = req.body;
 
@@ -130,7 +135,8 @@ router.put('/users/:id/role', authenticateToken, authorizeRoles('admin'), async 
   }
 });
 
-// POST /api/auth/setup-admin - radi samo ako nema admina u bazi
+// POST /api/auth/setup-admin — one-time bootstrap endpoint
+// Promotes an existing user to admin; only works when no admin exists in the database
 router.post('/setup-admin', async (req, res) => {
   const { email } = req.body;
 

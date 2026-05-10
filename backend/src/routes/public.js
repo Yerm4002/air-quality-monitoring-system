@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../db');
 
-// GET /api/public/stations
+// GET /api/public/stations — returns all active stations; no authentication required
 router.get('/stations', async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -19,26 +19,38 @@ router.get('/stations', async (req, res) => {
   }
 });
 
-// GET /api/public/aqi
+// GET /api/public/aqi — returns the most recent AQI row per station; no authentication required
+// Supabase JS does not support DISTINCT ON, so deduplication is done in JavaScript
 router.get('/aqi', async (req, res) => {
   try {
+    // Fetch all rows ordered so the latest timestamp per station comes first
     const { data, error } = await supabase
       .from('aqi_values')
       .select('*, stations(station_name, city)')
-      .order('timestamp', { ascending: false })
-      .limit(50);
+      .order('station_id', { ascending: true })
+      .order('timestamp', { ascending: false });
 
     if (error) throw error;
-    res.json({ aqi: data });
+
+    // Keep only the first (latest) row encountered for each station_id
+    const seen = new Set();
+    const latest = data.filter(row => {
+      if (seen.has(row.station_id)) return false;
+      seen.add(row.station_id);
+      return true;
+    });
+
+    res.json({ aqi: latest });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// GET /api/public/measurements/:stationId
+// GET /api/public/measurements/:stationId — returns accepted measurements from the last 24 hours
 router.get('/measurements/:stationId', async (req, res) => {
   try {
+    // Calculate the timestamp 24 hours ago to use as the lower bound
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase

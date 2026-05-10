@@ -4,7 +4,7 @@ const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
 
-// GET /api/measurements
+// GET /api/measurements — returns the 100 most recent measurements across all stations
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -21,7 +21,7 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// GET /api/measurements/station/:stationId
+// GET /api/measurements/station/:stationId — returns the 100 most recent measurements for one station
 router.get('/station/:stationId', authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -39,8 +39,8 @@ router.get('/station/:stationId', authenticateToken, async (req, res) => {
   }
 });
 
-// POST /api/measurements (admin, scientist)
-router.post('/', authenticateToken, authorizeRoles('admin', 'scientist'), async (req, res) => {
+// POST /api/measurements — manually inserts a new measurement; source is always 'manual'
+router.post('/', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
   const { station_id, pollutant_id, value } = req.body;
 
   if (!station_id || !pollutant_id || value === undefined) {
@@ -50,7 +50,7 @@ router.post('/', authenticateToken, authorizeRoles('admin', 'scientist'), async 
   try {
     const { data, error } = await supabase
       .from('measurements')
-      .insert({ station_id, pollutant_id, value, validation_status: 'pending' })
+      .insert({ station_id, pollutant_id, value, validation_status: 'pending', source: 'manual' })
       .select()
       .single();
 
@@ -62,8 +62,9 @@ router.post('/', authenticateToken, authorizeRoles('admin', 'scientist'), async 
   }
 });
 
-// PUT /api/measurements/:id/validate (admin, scientist)
-router.put('/:id/validate', authenticateToken, authorizeRoles('admin', 'scientist'), async (req, res) => {
+// PUT /api/measurements/:id/validate — sets validation status to 'accepted' or 'rejected'
+// Also writes a record to the validations audit table with the reviewer's identity
+router.put('/:id/validate', authenticateToken, authorizeRoles('admin', 'verifier'), async (req, res) => {
   const { validation_status, validated_value } = req.body;
 
   if (!['accepted', 'rejected'].includes(validation_status)) {
@@ -71,6 +72,7 @@ router.put('/:id/validate', authenticateToken, authorizeRoles('admin', 'scientis
   }
 
   try {
+    // Upsert into validations so re-validating a measurement replaces the previous decision
     await supabase
       .from('validations')
       .upsert({
@@ -80,6 +82,7 @@ router.put('/:id/validate', authenticateToken, authorizeRoles('admin', 'scientis
         validation_status
       });
 
+    // Update the status on the measurement itself so it is visible in queries
     const { data, error } = await supabase
       .from('measurements')
       .update({ validation_status })
