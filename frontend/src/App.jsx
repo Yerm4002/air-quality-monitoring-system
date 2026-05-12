@@ -1,30 +1,42 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import Home from './components/Home.jsx'
+import PrivateRoute from './components/PrivateRoute.jsx'
+import AdminDashboard from './components/admin/AdminDashboard.jsx'
+import Login from './components/Login.jsx'
 import Mreze from './pages/Mreze.jsx'
 import Podaci from './pages/Podaci.jsx'
 import Obavijesti from './pages/Obavijesti.jsx'
 import Dokumenti from './pages/Dokumenti.jsx'
-import Login from './pages/Login.jsx'
 import './App.css'
 
 function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <div className="app">
         <Navbar />
         <main className="main-content">
           <Routes>
-            <Route path="/"           element={<Home />}       />
-            <Route path="/mreze"      element={<Mreze />}      />
-            <Route path="/podaci"     element={<Podaci />}     />
+            <Route path="/" element={<Home />} />
+            <Route path="/mreze" element={<Mreze />} />
+            <Route path="/podaci" element={<Podaci />} />
             <Route path="/obavijesti" element={<Obavijesti />} />
-            <Route path="/dokumenti"  element={<Dokumenti />}  />
-            <Route path="/login"      element={<Login />}      />
+            <Route path="/dokumenti" element={<Dokumenti />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/unauthorized" element={<div>Nemate pristup.</div>} />
+            <Route
+              path="/admin/*"
+              element={
+                <PrivateRoute allowedRoles={['admin', 'scientist', 'worker']}>
+                  <AdminDashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>
-    </BrowserRouter>
+    </HashRouter>
   )
 }
 

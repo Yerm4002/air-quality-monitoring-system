@@ -15,6 +15,8 @@ const reportsRoutes = require('./src/routes/reports');
 
 const app = express();
 app.use(express.json());
+const cors = require('cors');
+app.use(cors());
 
 // Log every incoming request method and URL
 app.use((req, res, next) => {
