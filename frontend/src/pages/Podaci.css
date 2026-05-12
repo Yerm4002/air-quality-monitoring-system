@@ -1,0 +1,20 @@
+.stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+
+.stat-card {
+  background: white; border: 1px solid #d4dce8; border-radius: 4px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;
+}
+.stat-card--warn { border-color: #ff5050; background: #fff5f5; }
+.stat-label { font-size: 0.76rem; color: #7a8a9a; font-weight: 600; }
+.stat-value { font-size: 1.2rem; font-weight: 700; color: #0d3560; }
+.stat-value small { font-size: 0.7rem; color: #8a9aaa; font-weight: 400; }
+.stat-limit { font-size: 0.72rem; color: #e74c3c; }
+
+.row--exceeds { background: #fff5f5 !important; }
+.row--exceeds:hover { background: #ffe8e8 !important; }
+
+.exceed-flag { color: #e74c3c; font-weight: 700; font-size: 0.82rem; }
+
+.validation-badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.76rem; font-weight: 600; }
+.validation-badge--accepted { background: #e8f9ee; color: #27ae60; }
+.validation-badge--pending  { background: #fff4e6; color: #e67e22; }
