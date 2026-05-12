@@ -1,0 +1,21 @@
+.network-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+
+.network-card {
+  background: white; border: 1px solid #d4dce8; border-radius: 6px;
+  padding: 16px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.network-card:hover { border-color: #1a5491; box-shadow: 0 2px 8px rgba(26,84,145,0.12); }
+.network-card--active { border-color: #1a5491; border-left: 4px solid #1a5491; background: #f5f8fd; }
+
+.network-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.network-abbr { font-size: 0.78rem; font-weight: 700; color: #5a6a7a; background: #eef2f7; padding: 2px 8px; border-radius: 3px; }
+.network-type { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 3px; }
+.network-type--kantonalna   { background: #e8f4fd; color: #1a5491; }
+.network-type--lokalna      { background: #e8f9ee; color: #27ae60; }
+.network-type--industrijska { background: #fff4e6; color: #e67e22; }
+
+.network-name { font-size: 0.9rem; font-weight: 700; color: #0d3560; margin-bottom: 8px; }
+.network-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.76rem; color: #7a8a9a; margin-bottom: 10px; }
+.network-count { font-size: 0.82rem; font-weight: 600; color: #1a5491; }
+
+.coords { font-size: 0.78rem; color: #8a9aaa; font-family: monospace; }

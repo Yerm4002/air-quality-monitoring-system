@@ -1,52 +1,68 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const supabase = require('../db');
 
-// GET /api/public/stations - javno dostupno
+// GET /api/public/stations — returns all active stations; no authentication required
 router.get('/stations', async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT station_id, station_name, city, latitude, longitude, status
-       FROM stations WHERE status = 'active' ORDER BY station_name`
-    );
-    res.json({ stations: result.rows });
+    const { data, error } = await supabase
+      .from('stations')
+      .select('station_id, station_name, city, latitude, longitude, status')
+      .eq('status', 'active')
+      .order('station_name');
+
+    if (error) throw error;
+    res.json({ stations: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// GET /api/public/aqi - posljednje AQI vrijednosti po stanici
+// GET /api/public/aqi — returns the most recent AQI row per station; no authentication required
+// Supabase JS does not support DISTINCT ON, so deduplication is done in JavaScript
 router.get('/aqi', async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT DISTINCT ON (a.station_id)
-        a.aqi_id, a.station_id, s.station_name, s.city,
-        a.aqi_value, a.aqi_category, a.timestamp
-      FROM aqi_values a
-      JOIN stations s ON a.station_id = s.station_id
-      ORDER BY a.station_id, a.timestamp DESC
-    `);
-    res.json({ aqi: result.rows });
+    // Fetch all rows ordered so the latest timestamp per station comes first
+    const { data, error } = await supabase
+      .from('aqi_values')
+      .select('*, stations(station_name, city)')
+      .order('station_id', { ascending: true })
+      .order('timestamp', { ascending: false });
+
+    if (error) throw error;
+
+    // Keep only the first (latest) row encountered for each station_id
+    const seen = new Set();
+    const latest = data.filter(row => {
+      if (seen.has(row.station_id)) return false;
+      seen.add(row.station_id);
+      return true;
+    });
+
+    res.json({ aqi: latest });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// GET /api/public/measurements/:stationId - zadnjih 24h mjerenja za stanicu
+// GET /api/public/measurements/:stationId — returns accepted measurements from the last 24 hours
 router.get('/measurements/:stationId', async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT m.measurement_id, m.value, m.timestamp, p.name AS pollutant_name, p.unit
-      FROM measurements m
-      JOIN pollutants p ON m.pollutant_id = p.pollutant_id
-      WHERE m.station_id = $1
-        AND m.timestamp >= NOW() - INTERVAL '24 hours'
-        AND m.validation_status = 'accepted'
-      ORDER BY m.timestamp DESC
-    `, [req.params.stationId]);
-    res.json({ measurements: result.rows });
+    // Calculate the timestamp 24 hours ago to use as the lower bound
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const { data, error } = await supabase
+      .from('measurements')
+      .select('measurement_id, value, timestamp, pollutants(name, unit)')
+      .eq('station_id', req.params.stationId)
+      .eq('validation_status', 'accepted')
+      .gte('timestamp', since)
+      .order('timestamp', { ascending: false });
+
+    if (error) throw error;
+    res.json({ measurements: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });

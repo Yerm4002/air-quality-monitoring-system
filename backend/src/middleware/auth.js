@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
+// Middleware that verifies the JWT token from the Authorization header
+// and attaches the decoded user payload to req.user
 function authenticateToken(req, res, next) {
   const header = req.headers['authorization'];
 
@@ -8,6 +10,7 @@ function authenticateToken(req, res, next) {
     return res.status(401).json({ error: 'Token nije pronađen' });
   }
 
+  // Extract token from "Bearer <token>" format
   const token = header.split(' ')[1];
 
   try {

@@ -1,56 +1,55 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
 
-// GET /api/alerts - svi autentifikovani korisnici
+// GET /api/alerts — returns all alerts ordered by most recent first
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT a.*, s.station_name, p.name AS pollutant_name
-      FROM alerts a
-      JOIN stations s ON a.station_id = s.station_id
-      JOIN pollutants p ON a.pollutant_id = p.pollutant_id
-      ORDER BY a.created_at DESC
-    `);
-    res.json({ alerts: result.rows });
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('*, stations(station_name), pollutants(name)')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json({ alerts: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// GET /api/alerts/unresolved
+// GET /api/alerts/unresolved — returns only alerts that have not been resolved yet
 router.get('/unresolved', authenticateToken, async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT a.*, s.station_name, p.name AS pollutant_name
-      FROM alerts a
-      JOIN stations s ON a.station_id = s.station_id
-      JOIN pollutants p ON a.pollutant_id = p.pollutant_id
-      WHERE a.is_resolved = FALSE
-      ORDER BY a.created_at DESC
-    `);
-    res.json({ alerts: result.rows });
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('*, stations(station_name), pollutants(name)')
+      .eq('is_resolved', false)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json({ alerts: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// PUT /api/alerts/:id/resolve - samo admin
-router.put('/:id/resolve', authenticateToken, authorizeRoles('admin'), async (req, res) => {
+// PUT /api/alerts/:id/resolve — marks an alert as resolved; admin and data_admin only
+router.put('/:id/resolve', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
   try {
-    const result = await pool.query(`
-      UPDATE alerts SET is_resolved = TRUE WHERE alert_id = $1 RETURNING *
-    `, [req.params.id]);
+    const { data, error } = await supabase
+      .from('alerts')
+      .update({ is_resolved: true })
+      .eq('alert_id', req.params.id)
+      .select()
+      .single();
 
-    if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Upozorenje nije pronađeno' });
-    }
+    if (error || !data) return res.status(404).json({ error: 'Upozorenje nije pronađeno' });
 
-    res.json({ alert: result.rows[0] });
+    res.json({ alert: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
