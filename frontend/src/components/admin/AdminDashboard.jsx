@@ -2,6 +2,7 @@ import './AdminDashboard.css'
 import { useState } from 'react'
 import ValidationTable from './ValidationTable.jsx'
 import StationManagement from './StationManagement.jsx'
+import AlertsPanel from './AlertsPanel.jsx'
 
 function AdminDashboard() {
   const [activePage, setActivePage] = useState('dashboard')
@@ -127,7 +128,7 @@ function AdminDashboard() {
         {activePage === 'stations' && <StationManagement />}
         {activePage === 'users' && <div>Korisnici (TODO)</div>}
         {activePage === 'reports' && <div>Izvještaji (TODO)</div>}
-        {activePage === 'alerts' && <div>Alarmi (TODO)</div>}
+        {activePage === 'alerts' && <AlertsPanel />}
       </main>
     </div>
   )
