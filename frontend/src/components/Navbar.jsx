@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { label: 'Podaci',     path: '/podaci',     submenu: [] },
   { label: 'Obavijesti', path: '/obavijesti', submenu: [] },
   { label: 'Dokumenti',  path: '/dokumenti',  submenu: [] },
+  { label: 'Prognoza',   path: '/prognoza',   submenu: [] },
 ]
 
 function Navbar() {

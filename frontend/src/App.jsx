@@ -8,6 +8,8 @@ import Mreze from './pages/Mreze.jsx'
 import Podaci from './pages/Podaci.jsx'
 import Obavijesti from './pages/Obavijesti.jsx'
 import Dokumenti from './pages/Dokumenti.jsx'
+import Prognoza from './pages/Prognoza.jsx'
+import Login from './pages/Login.jsx'
 import './App.css'
 
 function App() {
@@ -21,6 +23,8 @@ function App() {
             <Route path="/mreze" element={<Mreze />} />
             <Route path="/podaci" element={<Podaci />} />
             <Route path="/obavijesti" element={<Obavijesti />} />
+            <Route path="/prognoza"   element={<Prognoza />}   />
+
             <Route path="/dokumenti" element={<Dokumenti />} />
             <Route path="/login" element={<Login />} />
             <Route path="/unauthorized" element={<div>Nemate pristup.</div>} />
