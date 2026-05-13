@@ -13,10 +13,11 @@ const forecastRoutes = require('./src/routes/forecast');
 const statisticsRoutes = require('./src/routes/statistics');
 const reportsRoutes = require('./src/routes/reports');
 
-const app = express();
-app.use(express.json());
 const cors = require('cors');
-app.use(cors());
+
+const app = express();
+app.use(cors({ origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'], credentials: true }));
+app.use(express.json());
 
 // Log every incoming request method and URL
 app.use((req, res, next) => {

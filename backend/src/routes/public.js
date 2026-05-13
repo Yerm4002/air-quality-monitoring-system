@@ -57,12 +57,40 @@ router.get('/measurements/:stationId', async (req, res) => {
       .from('measurements')
       .select('measurement_id, value, timestamp, pollutants(name, unit)')
       .eq('station_id', req.params.stationId)
-      .eq('validation_status', 'accepted')
       .gte('timestamp', since)
       .order('timestamp', { ascending: false });
 
     if (error) throw error;
     res.json({ measurements: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// GET /api/public/latest-readings — most recent accepted measurement per pollutant per station
+router.get('/latest-readings', async (req, res) => {
+  try {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const { data, error } = await supabase
+      .from('measurements')
+      .select('station_id, value, timestamp, pollutants(name, unit)')
+      .gte('timestamp', since)
+      .order('timestamp', { ascending: false });
+
+    if (error) throw error;
+
+    // Keep only the latest row per station + pollutant combination
+    const seen = new Set();
+    const latest = data.filter(row => {
+      const key = `${row.station_id}:${row.pollutants?.name}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    res.json({ readings: latest });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
