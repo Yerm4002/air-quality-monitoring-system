@@ -68,6 +68,22 @@ router.get('/measurements/:stationId', async (req, res) => {
   }
 });
 
+// GET /api/public/alerts — returns all alerts ordered by most recent first; no authentication required
+router.get('/alerts', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('alert_id, alert_level, message, is_resolved, created_at, stations(station_name), pollutants(name)')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json({ alerts: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
 // GET /api/public/latest-readings — most recent accepted measurement per pollutant per station
 router.get('/latest-readings', async (req, res) => {
   try {
