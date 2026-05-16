@@ -1,6 +1,6 @@
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { AQI_INFO } from './StationCard.jsx'
+import { getAQIInfo } from '../utils/eaqi.js'
 import './Map.css'
 
 const STATION_COORDS = {
@@ -36,7 +36,7 @@ function AQIMap({ stations, onStationClick }) {
         {stations.map((station) => {
           const coords = STATION_COORDS[station.id]
           if (!coords) return null
-          const aqi = AQI_INFO[station.aqi] ?? AQI_INFO[0]
+          const aqi = getAQIInfo(station)
           return (
             <CircleMarker
               key={station.id}
