@@ -3,6 +3,10 @@ const router = express.Router();
 const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
+const { sendStationDowntimeEmail } = require('../services/emailService');
+
+// Statuses that trigger an email notification to the operations team
+const DOWNTIME_STATUSES = ['offline', 'maintenance'];
 
 // Roles allowed to create, update and delete stations
 const MANAGE_ROLES = ['admin', 'data_admin', 'station_manager'];
@@ -99,6 +103,12 @@ router.put('/:id', authenticateToken, authorizeRoles(...MANAGE_ROLES), async (re
         status: data.status,
         changed_by: req.user.id
       });
+
+      // Send email notification when station goes offline or into maintenance
+      if (DOWNTIME_STATUSES.includes(status)) {
+        sendStationDowntimeEmail(data.station_name, status)
+          .catch(err => console.error('[Stations] Email error:', err.message));
+      }
     }
 
     res.json({ station: data });
