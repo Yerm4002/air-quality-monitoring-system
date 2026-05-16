@@ -1,37 +1,23 @@
 import { useState, useEffect } from 'react'
+import { api } from '../../api.js'
 
 function AlertsPanel() {
   const [alerts, setAlerts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const token = localStorage.getItem('token')
   const role = localStorage.getItem('role')
 
   useEffect(() => {
-    fetch('http://localhost:3000/api/alerts/unresolved', {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-      .then(res => res.json())
-      .then(data => {
-        setAlerts(data.alerts || [])
-        setLoading(false)
-      })
-      .catch(() => {
-        setError('Greška pri učitavanju alarma')
-        setLoading(false)
-      })
+    api.get('/api/alerts/unresolved')
+      .then(data => { setAlerts(data.alerts || []); setLoading(false) })
+      .catch(() => { setError('Greška pri učitavanju alarma'); setLoading(false) })
   }, [])
 
   const handleResolve = async (id) => {
     try {
-      const res = await fetch(`http://localhost:3000/api/alerts/${id}/resolve`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-      if (res.ok) {
-        setAlerts(prev => prev.filter(a => a.alert_id !== id))
-      }
+      await api.put(`/api/alerts/${id}/resolve`)
+      setAlerts(prev => prev.filter(a => a.alert_id !== id))
     } catch {
       alert('Greška pri rješavanju alarma')
     }

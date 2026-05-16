@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { api } from '../../api.js'
 
 function StationManagement() {
   const [stations, setStations] = useState([])
@@ -6,16 +7,9 @@ function StationManagement() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetch('http://localhost:3000/api/stations')
-      .then(res => res.json())
-      .then(data => {
-        setStations(data.stations)
-        setLoading(false)
-      })
-      .catch(err => {
-        setError('Greška pri učitavanju postaja')
-        setLoading(false)
-      })
+    api.get('/api/stations')
+      .then(data => { setStations(data.stations); setLoading(false) })
+      .catch(() => { setError('Greška pri učitavanju postaja'); setLoading(false) })
   }, [])
 
   if (loading) return <div style={{ padding: '20px' }}>Učitavanje...</div>

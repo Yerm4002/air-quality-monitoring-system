@@ -30,7 +30,7 @@ function App() {
             <Route
               path="/admin/*"
               element={
-                <PrivateRoute allowedRoles={['admin', 'scientist', 'worker']}>
+                <PrivateRoute allowedRoles={['admin', 'data_admin', 'station_manager', 'verifier', 'authority']}>
                   <AdminDashboard />
                 </PrivateRoute>
               }

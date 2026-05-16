@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, ReferenceLine,
@@ -6,6 +6,7 @@ import {
 import { STATIONS } from '../data/stations.js'
 import { AQI_INFO, calculateEAQI } from '../utils/eaqi.js'
 import ForecastMap from './ForecastMap.jsx'
+import { api } from '../api.js'
 import './Page.css'
 import './Prognoza.css'
 
@@ -82,6 +83,13 @@ function CustomTooltip({ active, payload }) {
 function Prognoza() {
   const [stationId, setStationId] = useState(1)
   const [mapDay,    setMapDay]    = useState(0)
+  const [apiForecasts, setApiForecasts] = useState(null)
+
+  useEffect(() => {
+    api.get('/api/forecast')
+      .then(data => { if (Array.isArray(data) && data.length) setApiForecasts(data) })
+      .catch(() => {})
+  }, [])
 
   const station  = STATIONS.find(s => s.id === stationId)
   const forecast = useMemo(() => generateForecast(station), [stationId])

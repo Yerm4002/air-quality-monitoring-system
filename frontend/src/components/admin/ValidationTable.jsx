@@ -1,42 +1,57 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { api } from '../../api.js'
 
-const INITIAL_MEASUREMENTS = [
-  { id: 1, station: 'Zenica - Centar', pollutant: 'PM2.5', value: 120, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: true, status: 'pending' },
-  { id: 2, station: 'Kakanj - TE Kakanj', pollutant: 'SO2', value: 187, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
-  { id: 3, station: 'Zenica - BH Steel', pollutant: 'NO2', value: 78, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
-  { id: 4, station: 'Doboj - Centar', pollutant: 'PM10', value: 45, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
-  { id: 5, station: 'Kakanj - Centar', pollutant: 'PM2.5', value: 48, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
-]
+function toRow(m) {
+  return {
+    id:        m.measurement_id,
+    station:   m.stations?.station_name ?? '—',
+    pollutant: m.pollutants?.name ?? '—',
+    value:     m.value,
+    unit:      m.pollutants?.unit ?? '',
+    timestamp: m.timestamp ? new Date(m.timestamp).toLocaleString('bs-BA') : '—',
+    anomaly:   false,
+    status:    m.validation_status,
+  }
+}
 
 function ValidationTable() {
-  const [measurements, setMeasurements] = useState(INITIAL_MEASUREMENTS)
+  const [measurements, setMeasurements] = useState([])
+  const [loading, setLoading] = useState(true)
   const [filterStation, setFilterStation] = useState('All')
   const [filterPollutant, setFilterPollutant] = useState('All')
   const role = localStorage.getItem('role')
-  const canCorrect = role === 'admin' || role === 'scientist'
+  const canCorrect = role === 'admin' || role === 'verifier'
+
+  useEffect(() => {
+    api.get('/api/measurements')
+      .then(data => { setMeasurements((data.measurements || []).map(toRow)); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [])
   const [modalOpen, setModalOpen] = useState(false)
   const [selectedM, setSelectedM] = useState(null)
   const [correctedValue, setCorrectedValue] = useState('')
   const [correctionNote, setCorrectionNote] = useState('')
 
-  const stations = ['All', ...new Set(INITIAL_MEASUREMENTS.map(m => m.station))]
-  const pollutants = ['All', ...new Set(INITIAL_MEASUREMENTS.map(m => m.pollutant))]
+  const stations = ['All', ...new Set(measurements.map(m => m.station))]
+  const pollutants = ['All', ...new Set(measurements.map(m => m.pollutant))]
 
   const filtered = measurements.filter(m => {
     return (filterStation === 'All' || m.station === filterStation) &&
            (filterPollutant === 'All' || m.pollutant === filterPollutant)
   })
 
-  const handleApprove = (id) => {
-    setMeasurements(prev => prev.map(m =>
-      m.id === id ? { ...m, status: 'accepted' } : m
-    ))
+  const handleApprove = async (id) => {
+    try {
+      await api.put(`/api/measurements/${id}/validate`, { validation_status: 'accepted' })
+      setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'accepted' } : m))
+    } catch { alert('Greška pri prihvatanju mjerenja') }
   }
 
-  const handleReject = (id) => {
-    setMeasurements(prev => prev.map(m =>
-      m.id === id ? { ...m, status: 'rejected' } : m
-    ))
+  const handleReject = async (id) => {
+    try {
+      await api.put(`/api/measurements/${id}/validate`, { validation_status: 'rejected' })
+      setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'rejected' } : m))
+    } catch { alert('Greška pri odbijanju mjerenja') }
   }
 
   const handleOpenModal = (m) => {
@@ -46,18 +61,24 @@ function ValidationTable() {
     setModalOpen(true)
   }
 
-  const handleCorrect = () => {
+  const handleCorrect = async () => {
     if (!correctedValue) return
     if (!correctionNote.trim()) {
       alert('Bilješka o korekciji je obavezna!')
       return
     }
-    setMeasurements(prev => prev.map(m =>
-      m.id === selectedM.id
-        ? { ...m, status: 'corrected', value: Number(correctedValue), correctionNote }
-        : m
-    ))
-    setModalOpen(false)
+    try {
+      await api.put(`/api/measurements/${selectedM.id}/validate`, {
+        validation_status: 'accepted',
+        validated_value: Number(correctedValue)
+      })
+      setMeasurements(prev => prev.map(m =>
+        m.id === selectedM.id
+          ? { ...m, status: 'corrected', value: Number(correctedValue), correctionNote }
+          : m
+      ))
+      setModalOpen(false)
+    } catch { alert('Greška pri korekciji mjerenja') }
   }
 
   const statusBadge = (status) => {
@@ -74,6 +95,8 @@ function ValidationTable() {
       </span>
     )
   }
+
+  if (loading) return <div style={{ padding: '20px' }}>Učitavanje...</div>
 
   return (
     <div>
