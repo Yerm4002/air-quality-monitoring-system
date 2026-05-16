@@ -8,7 +8,6 @@ const measurementRoutes = require('./src/routes/measurements');
 const pollutantRoutes = require('./src/routes/pollutants');
 const alertRoutes = require('./src/routes/alerts');
 const publicRoutes = require('./src/routes/public');
-const startDataCollection = require('./src/jobs/collectData');
 const startLatestReadingsCollector = require('./src/services/latestReadingsCollector');
 const forecastRoutes = require('./src/routes/forecast');
 const statisticsRoutes = require('./src/routes/statistics');
@@ -40,9 +39,7 @@ app.use('/api/forecast', forecastRoutes);
 app.use('/api/statistics', statisticsRoutes);
 app.use('/api/reports', reportsRoutes);
 
-// Start the server and kick off the hourly data collection job
 app.listen(process.env.PORT || 3000, () => {
   console.log(`Server radi na portu ${process.env.PORT || 3000}`);
-  startDataCollection();
   startLatestReadingsCollector();
 });
