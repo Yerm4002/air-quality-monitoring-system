@@ -12,6 +12,7 @@ const startDataCollection = require('./src/jobs/collectData');
 const forecastRoutes = require('./src/routes/forecast');
 const statisticsRoutes = require('./src/routes/statistics');
 const reportsRoutes = require('./src/routes/reports');
+const userRoutes = require('./src/routes/users');
 
 const cors = require('cors');
 
@@ -39,6 +40,7 @@ app.use('/api/public', publicRoutes);
 app.use('/api/forecast', forecastRoutes);
 app.use('/api/statistics', statisticsRoutes);
 app.use('/api/reports', reportsRoutes);
+app.use('/api/users', userRoutes);
 
 // Start the server and kick off the hourly data collection job
 app.listen(process.env.PORT || 3000, () => {
