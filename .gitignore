@@ -1,4 +1,8 @@
 .env
 **/.env
 node_modules/
+<<<<<<< HEAD
 
+=======
+backend/data/tracker.json
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458

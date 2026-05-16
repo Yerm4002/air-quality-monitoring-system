@@ -19,3 +19,31 @@
 .network-count { font-size: 0.82rem; font-weight: 600; color: #1a5491; }
 
 .coords { font-size: 0.78rem; color: #8a9aaa; font-family: monospace; }
+<<<<<<< HEAD
+=======
+
+.network-legal { font-style: italic; font-size: 0.72rem; color: #9aabb8; }
+
+.limit-row td { background: #f0f4f8; }
+.limit-cell {
+  font-size: 0.72rem; color: #5a6a7a; text-align: center;
+  padding: 4px 8px; white-space: nowrap;
+}
+.limit-ref { color: #9aabb8; }
+
+.unit-sub { font-size: 0.72rem; font-weight: 400; color: #8a9aaa; }
+
+.val-cell { text-align: right; padding: 10px 12px; font-size: 0.85rem; white-space: nowrap; }
+.exceed-flag { font-size: 0.8rem; }
+
+.type-badge {
+  font-size: 0.72rem; color: #5a6a7a; background: #eef2f7;
+  padding: 2px 7px; border-radius: 3px; white-space: nowrap;
+}
+
+.pravilnik-note {
+  margin-top: 12px; padding: 10px 14px;
+  background: #f5f8fd; border-left: 3px solid #1a5491;
+  font-size: 0.76rem; color: #5a6a7a; border-radius: 0 4px 4px 0;
+}
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458

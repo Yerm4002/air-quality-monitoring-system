@@ -22,7 +22,10 @@
     "iconv-lite": "^0.7.2",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.2.1",
+<<<<<<< HEAD
     "pg": "^8.20.0",
+=======
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

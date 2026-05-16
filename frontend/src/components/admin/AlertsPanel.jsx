@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react'
+<<<<<<< HEAD
+=======
+import { api } from '../../api.js'
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
 function AlertsPanel() {
   const [alerts, setAlerts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
+<<<<<<< HEAD
   const token = localStorage.getItem('token')
   const role = localStorage.getItem('role')
 
@@ -21,10 +26,19 @@ function AlertsPanel() {
         setError('Greška pri učitavanju alarma')
         setLoading(false)
       })
+=======
+  const role = localStorage.getItem('role')
+
+  useEffect(() => {
+    api.get('/api/alerts/unresolved')
+      .then(data => { setAlerts(data.alerts || []); setLoading(false) })
+      .catch(() => { setError('Greška pri učitavanju alarma'); setLoading(false) })
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
   }, [])
 
   const handleResolve = async (id) => {
     try {
+<<<<<<< HEAD
       const res = await fetch(`http://localhost:3000/api/alerts/${id}/resolve`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -32,6 +46,10 @@ function AlertsPanel() {
       if (res.ok) {
         setAlerts(prev => prev.filter(a => a.alert_id !== id))
       }
+=======
+      await api.put(`/api/alerts/${id}/resolve`)
+      setAlerts(prev => prev.filter(a => a.alert_id !== id))
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
     } catch {
       alert('Greška pri rješavanju alarma')
     }

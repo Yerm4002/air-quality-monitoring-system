@@ -68,12 +68,21 @@ async function collectLatestReadings() {
 function startLatestReadingsCollector() {
   collectLatestReadings().catch(err => console.error('[Collector] Greška pri pokretanju:', err));
 
+<<<<<<< HEAD
   // Run every hour at :00
   cron.schedule('0 * * * *', () => {
     collectLatestReadings().catch(err => console.error('[Collector] Greška:', err));
   });
 
   console.log('[Collector] Pokrenut, radi svaki sat.');
+=======
+  // Run every minute
+  cron.schedule('* * * * *', () => {
+    collectLatestReadings().catch(err => console.error('[Collector] Greška:', err));
+  });
+
+  console.log('[Collector] Pokrenut, radi svaku minutu.');
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 }
 
 module.exports = startLatestReadingsCollector;
