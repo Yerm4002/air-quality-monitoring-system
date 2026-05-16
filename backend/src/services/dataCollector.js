@@ -12,7 +12,24 @@ const FILE_PATH = path.join(__dirname, '../../data/hourly mean values-merima.txt
 const TRACKER_PATH = path.join(__dirname, '../../data/tracker.json');
 
 // Only these pollutants are collected; others present in the file are ignored
-const COLLECT = new Set(['PM10', 'CO', 'NO2', 'SO2', 'O3']);
+const COLLECT = new Set(['PM10', 'PM2.5', 'CO', 'NO2', 'SO2', 'O3']);
+
+// Parses a timestamp from the file's "M/D/YYYY H:MM AM|PM" format to ISO 8601.
+// Returns null if the value is missing or unparseable (column defaults to CURRENT_TIMESTAMP).
+function parseTimestamp(raw) {
+  if (!raw?.trim()) return null;
+  const match = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i);
+  if (!match) return null;
+  let [, month, day, year, hour, minute, ampm] = match;
+  hour = parseInt(hour, 10);
+  if (ampm.toUpperCase() === 'AM') {
+    if (hour === 12) hour = 0;
+  } else {
+    if (hour !== 12) hour += 12;
+  }
+  const date = new Date(Date.UTC(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10), hour, parseInt(minute, 10)));
+  return isNaN(date.getTime()) ? null : date.toISOString();
+}
 
 // Returns the index of the next unprocessed row; initializes the tracker file if it does not exist
 function getLastRowIndex() {
@@ -77,6 +94,8 @@ async function collectData() {
     return;
   }
 
+  const timestamp = parseTimestamp(dataRow[0]);
+
   const columnMap = buildColumnMap(rows);
 
   // Load station and pollutant lookup tables once per run
@@ -104,13 +123,15 @@ async function collectData() {
     if (isNaN(value)) continue;
 
     // Insert the raw measurement with validation pending; source is 'fhmz' for automated ingestion
-    await supabase.from('measurements').insert({
+    const record = {
       station_id: stationId,
       pollutant_id: pollutant.id,
       value,
       validation_status: 'pending',
       source: 'fhmz'
-    });
+    };
+    if (timestamp) record.timestamp = timestamp;
+    await supabase.from('measurements').insert(record);
 
     insertedRows.push({ station_id: stationId, pollutant_id: pollutant.id });
     affectedStationIds.add(stationId);
