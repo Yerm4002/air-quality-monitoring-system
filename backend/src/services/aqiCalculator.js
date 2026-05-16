@@ -87,12 +87,11 @@ async function calculateAndSaveAQI(stationIds) {
     // Overall EAQI is determined by the worst (highest) individual pollutant category
     const worstValue    = Math.max(...categories.map(c => CATEGORY_VALUES[c]));
     const worstCategory = CATEGORIES[worstValue - 1];
-    const color         = getCategoryColor(worstCategory);
 
     // Insert a new record; the public /aqi endpoint deduplicates to get the latest per station
     const { error: iError } = await supabase
       .from('aqi_values')
-      .insert({ station_id: stationId, aqi_value: worstValue, aqi_category: worstCategory, color });
+      .insert({ station_id: stationId, aqi_value: worstValue, aqi_category: worstCategory });
 
     if (iError) {
       console.error(`[AQI] Failed to insert AQI for station ${stationId}:`, iError.message);
