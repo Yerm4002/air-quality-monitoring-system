@@ -108,6 +108,22 @@ router.get('/me', authenticateToken, async (req, res) => {
   }
 });
 
+// GET /api/auth/users — returns all users; admin only
+router.get('/users', authenticateToken, authorizeRoles('admin'), async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, name, email, role, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json({ users: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
 // PUT /api/auth/users/:id/role — admin only; updates a user's role
 router.put('/users/:id/role', authenticateToken, authorizeRoles('admin'), async (req, res) => {
   const { role } = req.body;
