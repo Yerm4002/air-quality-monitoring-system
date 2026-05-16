@@ -12,9 +12,8 @@ export const STATIONS = [
 ]
 
 export const NETWORKS = [
-  { id: 1, abbr: 'FHMZ-ZDK', type: 'kantonalna',   name: 'Federalna mreža za monitoring kvaliteta zraka — ZDK', manager: 'Federalni hidrometeorološki zavod (FHMZ)', contact: 'fhmz@meteo.ba',        legal: 'Zakon o zaštiti zraka FBiH (Sl.novine FBiH 33/03)' },
-  { id: 2, abbr: 'LM-ZDK',   type: 'lokalna',      name: 'Lokalna mreža ZDK',                                   manager: 'Općine ZDK',                             contact: 'okolis@zdk.gov.ba',    legal: 'Pravilnik o graničnim vrijednostima (Sl.novine FBiH 1/12)' },
-  { id: 3, abbr: 'IM-ZDK',   type: 'industrijska', name: 'Industrijska mreža — TE Kakanj',                      manager: 'JP Elektroprivreda BiH — TE Kakanj',     contact: 'ekologija@epbih.ba',   legal: 'Okolišna dozvola za TE Kakanj' },
+  { id: 1, abbr: 'FHMZ-ZDK', type: 'kantonalna',   name: 'Federalna mreža za monitoring kvaliteta zraka — ZDK', manager: 'Federalni hidrometeorološki zavod (FHMZ)', contact: 'fhmz@meteo.ba',      legal: 'Zakon o zaštiti zraka FBiH (Sl.novine FBiH 33/03)' },
+  { id: 3, abbr: 'IM-ZDK',   type: 'industrijska', name: 'Industrijska mreža — TE Kakanj',                      manager: 'JP Elektroprivreda BiH — TE Kakanj',     contact: 'ekologija@epbih.ba', legal: 'Okolišna dozvola za TE Kakanj' },
 ]
 
 // Maps backend station_name values to network and station type per ZDK Pravilnik
