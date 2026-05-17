@@ -1,14 +1,32 @@
+<<<<<<< HEAD
+import { useState } from 'react'
+import StationRow from './StationCard.jsx'
+import AQIMap from './Map.jsx'
+import StationPanel from './StationPanel.jsx'
+import { STATIONS } from '../data/stations.js'
+import { AQI_INFO } from '../utils/eaqi.js'
+=======
 import { useState, useEffect } from 'react'
 import StationRow from './StationCard.jsx'
 import AQIMap from './Map.jsx'
 import StationPanel from './StationPanel.jsx'
 import { AQI_INFO } from '../utils/eaqi.js'
 import { api } from '../api.js'
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 import './Home.css'
 
 const ZONES = ['Sve zone', 'Zenica', 'Kakanj', 'Doboj', 'Zavidovići', 'Žepče', 'Maglaj', 'Tešanj', 'Visoko']
 const TIME_RANGES = ['1 sat', '2 sata', '4 sata', '8 sati', '12 sati', '24 sata', '48 sati']
 const AQI_LEGEND = Object.entries(AQI_INFO).map(([level, info]) => ({ level: Number(level), ...info }))
+<<<<<<< HEAD
+
+function Home() {
+  const [zone, setZone] = useState('Sve zone')
+  const [timeRange, setTimeRange] = useState('1 sat')
+  const [selectedStation, setSelectedStation] = useState(null)
+
+  const filtered = zone === 'Sve zone' ? STATIONS : STATIONS.filter((s) => s.zone === zone)
+=======
 
 const POLLUTANT_MAP = { 'PM2.5': 'pm25', 'PM10': 'pm10', 'NO2': 'no2', 'O3': 'o3', 'SO2': 'so2', 'CO': 'co' }
 
@@ -58,6 +76,7 @@ function Home() {
   }, [])
 
   const filtered = zone === 'Sve zone' ? stations : stations.filter(s => s.zone === zone)
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
   return (
     <div className="home">
@@ -97,6 +116,34 @@ function Home() {
         <button className="export-btn">Export u Excel</button>
       </div>
 
+<<<<<<< HEAD
+      <AQIMap stations={STATIONS} onStationClick={setSelectedStation} />
+
+      {selectedStation && (
+        <StationPanel station={selectedStation} onClose={() => setSelectedStation(null)} />
+      )}
+
+      <div className="table-wrapper">
+        <table className="stations-table">
+          <thead>
+            <tr>
+              <th>Mjerna postaja</th>
+              <th>Indeks</th>
+              <th>PM10<br /><span className="unit">µg/m³</span></th>
+              <th>PM2.5<br /><span className="unit">µg/m³</span></th>
+              <th>NO₂<br /><span className="unit">µg/m³</span></th>
+              <th>O₃<br /><span className="unit">µg/m³</span></th>
+              <th>SO₂<br /><span className="unit">µg/m³</span></th>
+              <th>CO<br /><span className="unit">mg/m³</span></th>
+              <th>Ažurirano</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((station) => <StationRow key={station.id} station={station} />)}
+          </tbody>
+        </table>
+      </div>
+=======
       {loading && <p className="loading-msg">Učitavanje podataka…</p>}
       {error   && <p className="error-msg">{error}</p>}
 
@@ -130,6 +177,7 @@ function Home() {
           </div>
         </>
       )}
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
       <p className="disclaimer">
         * Prikazani podaci nisu službeni podaci ispitnih laboratorija i mogu se promijeniti

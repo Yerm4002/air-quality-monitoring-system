@@ -1,14 +1,26 @@
+<<<<<<< HEAD
+import { useState } from 'react'
+import { STATIONS, NETWORKS } from '../data/stations.js'
+import { getAQIInfo } from '../utils/eaqi.js'
+=======
 import { useState, useEffect } from 'react'
 import { NETWORKS, STATION_INFO, LIMITS } from '../data/stations.js'
 import { getAQIInfo } from '../utils/eaqi.js'
 import { api } from '../api.js'
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 import './Page.css'
 import './Mreze.css'
 
 const STATUS_LABELS = {
+<<<<<<< HEAD
+  active:      { label: 'Aktivna',     color: '#27ae60' },
+  inactive:    { label: 'Neaktivna',   color: '#e74c3c' },
+  maintenance: { label: 'Održavanje',  color: '#f39c12' },
+=======
   active:      { label: 'Aktivna',    color: '#27ae60' },
   inactive:    { label: 'Neaktivna',  color: '#e74c3c' },
   maintenance: { label: 'Održavanje', color: '#f39c12' },
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 }
 
 const TYPE_LABELS = {
@@ -17,6 +29,14 @@ const TYPE_LABELS = {
   industrijska: 'Industrijska',
 }
 
+<<<<<<< HEAD
+function Mreze() {
+  const [selectedNetwork, setSelectedNetwork] = useState(null)
+
+  const networkStations = selectedNetwork
+    ? STATIONS.filter((s) => s.networkId === selectedNetwork)
+    : STATIONS
+=======
 const POLLUTANT_MAP = {
   'PM2.5': 'pm25', 'PM10': 'pm10', 'NO2': 'no2',
   'O3': 'o3', 'SO2': 'so2', 'CO': 'co',
@@ -93,22 +113,34 @@ function Mreze() {
   const visible = selectedNetwork
     ? stations.filter(s => s.networkId === selectedNetwork)
     : stations
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
   return (
     <div className="page">
       <div className="page-header">
+<<<<<<< HEAD
+        <h1 className="page-title">Mreže mjernih postaja</h1>
+        <p className="page-subtitle">
+          Pregled mjernih mreža i postaja na području Zeničko-dobojskog kantona.
+=======
         <h1 className="page-title">Mreže mjernih stanica</h1>
         <p className="page-subtitle">
           Pregled mjernih mreža i stanica na području Zeničko-dobojskog kantona.
           Granične vrijednosti prema Pravilniku o graničnim vrijednostima zagađujućih materija u zraku
           (Sl. novine FBiH 1/12, EU Direktiva 2008/50/EC).
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
         </p>
       </div>
 
       <div className="network-cards">
         {NETWORKS.map((net) => {
+<<<<<<< HEAD
+          const count = STATIONS.filter((s) => s.networkId === net.id).length
+          const isSelected = selectedNetwork === net.id
+=======
           const isSelected = selectedNetwork === net.id
           const count = networkCount(net.id)
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
           return (
             <div
               key={net.id}
@@ -125,14 +157,79 @@ function Mreze() {
               <div className="network-meta">
                 <span>Upravitelj: {net.manager}</span>
                 <span>{net.contact}</span>
+<<<<<<< HEAD
+              </div>
+              <div className="network-count">{count} postaja</div>
+=======
                 <span className="network-legal">{net.legal}</span>
               </div>
               <div className="network-count">{count} postaj{count === 1 ? 'a' : count < 5 ? 'e' : 'a'}</div>
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
             </div>
           )
         })}
       </div>
 
+<<<<<<< HEAD
+      <div className="table-wrapper">
+        <div className="table-toolbar">
+          <span className="table-title">
+            {selectedNetwork
+              ? `Postaje — ${NETWORKS.find(n => n.id === selectedNetwork)?.name}`
+              : 'Sve mjerne postaje'}
+          </span>
+          {selectedNetwork && (
+            <button className="clear-btn" onClick={() => setSelectedNetwork(null)}>
+              Prikaži sve
+            </button>
+          )}
+        </div>
+        <table className="stations-table">
+          <thead>
+            <tr>
+              <th>Naziv postaje</th>
+              <th>Grad</th>
+              <th>Mreža</th>
+              <th>Status</th>
+              <th>EAQI</th>
+              <th>PM10</th>
+              <th>PM2.5</th>
+              <th>NO₂</th>
+              <th>SO₂</th>
+              <th>Koordinate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {networkStations.map((s) => {
+              const aqi = getAQIInfo(s)
+              const status = STATUS_LABELS[s.status] ?? STATUS_LABELS.inactive
+              const net = NETWORKS.find(n => n.id === s.networkId)
+              return (
+                <tr key={s.id} className="station-row">
+                  <td><strong>{s.name}</strong></td>
+                  <td>{s.zone}</td>
+                  <td>{net?.abbr}</td>
+                  <td>
+                    <span className="status-dot" style={{ background: status.color }} />
+                    {status.label}
+                  </td>
+                  <td>
+                    <span className="aqi-badge" style={{ background: aqi.color, color: aqi.textColor }}>
+                      {aqi.label}
+                    </span>
+                  </td>
+                  <td>{s.pm10} µg/m³</td>
+                  <td>{s.pm25} µg/m³</td>
+                  <td>{s.no2} µg/m³</td>
+                  <td>{s.so2} µg/m³</td>
+                  <td className="coords">{s.lat.toFixed(4)}, {s.lng.toFixed(4)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+=======
       {loading && <p className="loading-msg">Učitavanje podataka…</p>}
       {error   && <p className="error-msg">{error}</p>}
 
@@ -213,6 +310,7 @@ function Mreze() {
           </div>
         </div>
       )}
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
     </div>
   )
 }

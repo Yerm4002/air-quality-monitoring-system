@@ -1,3 +1,21 @@
+<<<<<<< HEAD
+import { useState } from 'react'
+
+const INITIAL_MEASUREMENTS = [
+  { id: 1, station: 'Zenica - Centar', pollutant: 'PM2.5', value: 120, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: true, status: 'pending' },
+  { id: 2, station: 'Kakanj - TE Kakanj', pollutant: 'SO2', value: 187, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
+  { id: 3, station: 'Zenica - BH Steel', pollutant: 'NO2', value: 78, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
+  { id: 4, station: 'Doboj - Centar', pollutant: 'PM10', value: 45, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
+  { id: 5, station: 'Kakanj - Centar', pollutant: 'PM2.5', value: 48, unit: 'µg/m³', timestamp: '2025-05-04 13:00', anomaly: false, status: 'pending' },
+]
+
+function ValidationTable() {
+  const [measurements, setMeasurements] = useState(INITIAL_MEASUREMENTS)
+  const [filterStation, setFilterStation] = useState('All')
+  const [filterPollutant, setFilterPollutant] = useState('All')
+  const role = localStorage.getItem('role')
+  const canCorrect = role === 'admin' || role === 'scientist'
+=======
 import { useState, useEffect } from 'react'
 import { api } from '../../api.js'
 
@@ -27,19 +45,37 @@ function ValidationTable() {
       .then(data => { setMeasurements((data.measurements || []).map(toRow)); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
   const [modalOpen, setModalOpen] = useState(false)
   const [selectedM, setSelectedM] = useState(null)
   const [correctedValue, setCorrectedValue] = useState('')
   const [correctionNote, setCorrectionNote] = useState('')
 
+<<<<<<< HEAD
+  const stations = ['All', ...new Set(INITIAL_MEASUREMENTS.map(m => m.station))]
+  const pollutants = ['All', ...new Set(INITIAL_MEASUREMENTS.map(m => m.pollutant))]
+=======
   const stations = ['All', ...new Set(measurements.map(m => m.station))]
   const pollutants = ['All', ...new Set(measurements.map(m => m.pollutant))]
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
   const filtered = measurements.filter(m => {
     return (filterStation === 'All' || m.station === filterStation) &&
            (filterPollutant === 'All' || m.pollutant === filterPollutant)
   })
 
+<<<<<<< HEAD
+  const handleApprove = (id) => {
+    setMeasurements(prev => prev.map(m =>
+      m.id === id ? { ...m, status: 'accepted' } : m
+    ))
+  }
+
+  const handleReject = (id) => {
+    setMeasurements(prev => prev.map(m =>
+      m.id === id ? { ...m, status: 'rejected' } : m
+    ))
+=======
   const handleApprove = async (id) => {
     try {
       await api.put(`/api/measurements/${id}/validate`, { validation_status: 'accepted' })
@@ -52,6 +88,7 @@ function ValidationTable() {
       await api.put(`/api/measurements/${id}/validate`, { validation_status: 'rejected' })
       setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'rejected' } : m))
     } catch { alert('Greška pri odbijanju mjerenja') }
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
   }
 
   const handleOpenModal = (m) => {
@@ -61,12 +98,24 @@ function ValidationTable() {
     setModalOpen(true)
   }
 
+<<<<<<< HEAD
+  const handleCorrect = () => {
+=======
   const handleCorrect = async () => {
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
     if (!correctedValue) return
     if (!correctionNote.trim()) {
       alert('Bilješka o korekciji je obavezna!')
       return
     }
+<<<<<<< HEAD
+    setMeasurements(prev => prev.map(m =>
+      m.id === selectedM.id
+        ? { ...m, status: 'corrected', value: Number(correctedValue), correctionNote }
+        : m
+    ))
+    setModalOpen(false)
+=======
     try {
       await api.put(`/api/measurements/${selectedM.id}/validate`, {
         validation_status: 'accepted',
@@ -79,6 +128,7 @@ function ValidationTable() {
       ))
       setModalOpen(false)
     } catch { alert('Greška pri korekciji mjerenja') }
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
   }
 
   const statusBadge = (status) => {
@@ -96,8 +146,11 @@ function ValidationTable() {
     )
   }
 
+<<<<<<< HEAD
+=======
   if (loading) return <div style={{ padding: '20px' }}>Učitavanje...</div>
 
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
   return (
     <div>
       <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#1a5491', marginBottom: '20px' }}>

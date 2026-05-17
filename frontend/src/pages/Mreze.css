@@ -19,6 +19,8 @@
 .network-count { font-size: 0.82rem; font-weight: 600; color: #1a5491; }
 
 .coords { font-size: 0.78rem; color: #8a9aaa; font-family: monospace; }
+<<<<<<< HEAD
+=======
 
 .network-legal { font-style: italic; font-size: 0.72rem; color: #9aabb8; }
 
@@ -44,3 +46,4 @@
   background: #f5f8fd; border-left: 3px solid #1a5491;
   font-size: 0.76rem; color: #5a6a7a; border-radius: 0 4px 4px 0;
 }
+>>>>>>> 97ac83c09320221a00798467fe32ec5030356458
