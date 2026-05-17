@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const cron = require('node-cron');
 const supabase = require('../db');
+const { calculateDailyStatsForBatch, calculateMonthlyStatsForBatch } = require('./statisticsService');
 
 const FILE_PATH = path.join(__dirname, '../../data/latest_readings.csv');
 
@@ -68,6 +69,9 @@ async function collectLatestReadings() {
       } else {
         rowsInserted = inserts.length;
         console.log(`[Collector] Upisano ${inserts.length} mjerenja`);
+        await calculateDailyStatsForBatch(inserts);
+        await calculateMonthlyStatsForBatch(inserts);
+        console.log('[Collector] Statistike ažurirane.');
       }
     }
   } catch (err) {

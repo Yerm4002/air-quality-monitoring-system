@@ -67,6 +67,122 @@ router.get('/measurements/:stationId', async (req, res) => {
   }
 });
 
+// GET /api/public/statistics/daily — daily aggregates for one station + pollutant (last 90 days)
+// Query params: station_id, pollutant_name
+router.get('/statistics/daily', async (req, res) => {
+  const { station_id, pollutant_name } = req.query;
+  if (!station_id || !pollutant_name) {
+    return res.status(400).json({ error: 'station_id i pollutant_name su obavezni' });
+  }
+  try {
+    const { data: pollutant } = await supabase
+      .from('pollutants')
+      .select('pollutant_id, name, unit')
+      .eq('name', pollutant_name)
+      .single();
+
+    if (!pollutant) return res.status(404).json({ error: 'Polutant nije pronađen' });
+
+    const { data, error } = await supabase
+      .from('daily_statistics')
+      .select('date, daily_average, daily_min, daily_max, exceedance_count')
+      .eq('station_id', station_id)
+      .eq('pollutant_id', pollutant.pollutant_id)
+      .order('date', { ascending: false })
+      .limit(90);
+
+    if (error) throw error;
+    res.json({ statistics: data, pollutant });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// GET /api/public/statistics/monthly — monthly aggregates for one station + pollutant (last 24 months)
+// Query params: station_id, pollutant_name
+router.get('/statistics/monthly', async (req, res) => {
+  const { station_id, pollutant_name } = req.query;
+  if (!station_id || !pollutant_name) {
+    return res.status(400).json({ error: 'station_id i pollutant_name su obavezni' });
+  }
+  try {
+    const { data: pollutant } = await supabase
+      .from('pollutants')
+      .select('pollutant_id, name, unit')
+      .eq('name', pollutant_name)
+      .single();
+
+    if (!pollutant) return res.status(404).json({ error: 'Polutant nije pronađen' });
+
+    const { data, error } = await supabase
+      .from('monthly_statistics')
+      .select('month, year, monthly_average, monthly_min, monthly_max')
+      .eq('station_id', station_id)
+      .eq('pollutant_id', pollutant.pollutant_id)
+      .order('year', { ascending: false })
+      .order('month', { ascending: false })
+      .limit(24);
+
+    if (error) throw error;
+    res.json({ statistics: data, pollutant });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// GET /api/public/statistics/yearly — yearly aggregates grouped from monthly_statistics
+// Query params: station_id, pollutant_name
+router.get('/statistics/yearly', async (req, res) => {
+  const { station_id, pollutant_name } = req.query;
+  if (!station_id || !pollutant_name) {
+    return res.status(400).json({ error: 'station_id i pollutant_name su obavezni' });
+  }
+  try {
+    const { data: pollutant } = await supabase
+      .from('pollutants')
+      .select('pollutant_id, name, unit')
+      .eq('name', pollutant_name)
+      .single();
+
+    if (!pollutant) return res.status(404).json({ error: 'Polutant nije pronađen' });
+
+    const { data, error } = await supabase
+      .from('monthly_statistics')
+      .select('year, monthly_average, monthly_min, monthly_max')
+      .eq('station_id', station_id)
+      .eq('pollutant_id', pollutant.pollutant_id)
+      .order('year', { ascending: false });
+
+    if (error) throw error;
+
+    // Group by year and aggregate
+    const byYear = {};
+    for (const row of data) {
+      if (!byYear[row.year]) byYear[row.year] = { avgs: [], mins: [], maxs: [] };
+      byYear[row.year].avgs.push(parseFloat(row.monthly_average));
+      byYear[row.year].mins.push(parseFloat(row.monthly_min));
+      byYear[row.year].maxs.push(parseFloat(row.monthly_max));
+    }
+
+    const statistics = Object.entries(byYear)
+      .map(([year, { avgs, mins, maxs }]) => ({
+        year: parseInt(year),
+        yearly_average: Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 100) / 100,
+        yearly_min: Math.min(...mins),
+        yearly_max: Math.max(...maxs),
+        months_count: avgs.length,
+      }))
+      .sort((a, b) => b.year - a.year);
+
+    res.json({ statistics, pollutant });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
 // GET /api/public/alerts — returns all alerts ordered by most recent first; no authentication required
 router.get('/alerts', async (req, res) => {
   try {

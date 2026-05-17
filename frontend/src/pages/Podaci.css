@@ -1,10 +1,29 @@
+.view-tabs {
+  display: flex; gap: 4px;
+  background: white; border: 1px solid #d4dce8; border-radius: 4px;
+  padding: 6px; width: fit-content;
+}
+.view-tab {
+  padding: 6px 20px; border: none; border-radius: 3px;
+  font-size: 0.85rem; font-weight: 600; color: #5a6a7a;
+  background: transparent; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.view-tab:hover { background: #f0f4f9; color: #1a5491; }
+.view-tab--active { background: #1a5491; color: white; }
+
+.chart-card {
+  background: white; border: 1px solid #d4dce8; border-radius: 4px; padding: 20px 16px 12px;
+}
+.chart-title { font-size: 0.88rem; font-weight: 700; color: #0d3560; margin-bottom: 16px; }
+
 .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 
 .stat-card {
   background: white; border: 1px solid #d4dce8; border-radius: 4px;
   padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;
 }
-.stat-card--warn { border-color: #ff5050; background: #fff5f5; }
+.stat-card--warn      { border-color: #ff5050; background: #fff5f5; }
+.stat-card--warn-soft { border-color: #e67e22; background: #fffaf5; }
 .stat-label { font-size: 0.76rem; color: #7a8a9a; font-weight: 600; }
 .stat-value { font-size: 1.2rem; font-weight: 700; color: #0d3560; }
 .stat-value small { font-size: 0.7rem; color: #8a9aaa; font-weight: 400; }
