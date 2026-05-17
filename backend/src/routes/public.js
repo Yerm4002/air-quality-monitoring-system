@@ -47,10 +47,11 @@ router.get('/aqi', async (req, res) => {
   }
 });
 
-// GET /api/public/measurements/:stationId — returns measurements from the last 7 days
+// GET /api/public/measurements/:stationId — returns measurements for the requested window (default 168h)
 router.get('/measurements/:stationId', async (req, res) => {
   try {
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const hours = Math.min(Math.max(parseInt(req.query.hours) || 168, 1), 168);
+    const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase
       .from('measurements')

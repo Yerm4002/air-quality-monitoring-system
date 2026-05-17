@@ -72,6 +72,11 @@
   gap: 8px;
 }
 
+.control-group--divider {
+  border-left: 1px solid #d4dce8;
+  padding-left: 20px;
+}
+
 .control-group label {
   font-size: 0.83rem;
   font-weight: 600;
@@ -110,6 +115,32 @@
 
 .export-btn:hover {
   background: #0d3560;
+}
+
+/* Scroll hint between map and table */
+.table-scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7a8a9a;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scroll-arrow {
+  width: 18px;
+  height: 18px;
+  color: #7a8a9a;
+  animation: bounceDown 1.4s ease-in-out infinite;
+}
+
+@keyframes bounceDown {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(4px); }
 }
 
 /* Table */
@@ -156,16 +187,27 @@
 
 .station-row {
   border-bottom: 1px solid #eef0f4;
-  transition: background 0.1s;
+  transition: background 0.15s;
+  cursor: pointer;
 }
 
 .station-row:hover {
-  background: #f5f8fd;
+  background: #eef4fb;
 }
 
 .station-row:last-child {
   border-bottom: none;
 }
+
+.station-row--selected {
+  background: #dceeff;
+  border-left: 3px solid #1a5491;
+}
+
+.station-row--selected:hover {
+  background: #cde4f8;
+}
+
 
 .stations-table td {
   padding: 10px 14px;
