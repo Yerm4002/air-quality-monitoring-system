@@ -25,6 +25,15 @@ const VIEWS = [
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec']
 
+const EXPORT_TYPE_MAP = {
+  hourly:  'hourly_raw',
+  daily:   'daily_raw',
+  monthly: 'monthly_raw',
+  yearly:  'monthly_raw',
+}
+
+const BASE = 'http://localhost:3000'
+
 // ── Charts ────────────────────────────────────────────────────────────────────
 
 function HourlyChart({ rows, pollutant }) {
@@ -278,6 +287,19 @@ function Podaci() {
   const [loadingStations, setLoadingStations] = useState(true)
   const [loadingData, setLoadingData]         = useState(false)
   const [error, setError]                     = useState(null)
+  const [pollutantIdMap, setPollutantIdMap]   = useState({})
+  const [exportLoading, setExportLoading]     = useState(false)
+  const [exportError, setExportError]         = useState(null)
+
+  useEffect(() => {
+    api.get('/api/pollutants')
+      .then(data => {
+        const map = {}
+        ;(data.pollutants ?? data).forEach(p => { map[p.name] = p.pollutant_id })
+        setPollutantIdMap(map)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     api.get('/api/public/stations')
@@ -288,6 +310,42 @@ function Podaci() {
       .catch(() => setError('Nije moguće učitati listu postaja.'))
       .finally(() => setLoadingStations(false))
   }, [])
+
+  function handleExport() {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      setExportError('Morate biti prijavljeni da biste eksportovali podatke.')
+      return
+    }
+    const pollutant   = POLLUTANTS.find(p => p.key === pollutantKey)
+    const pollutantId = pollutantIdMap[pollutant.apiName]
+    const exportType  = EXPORT_TYPE_MAP[dataType]
+
+    const params = new URLSearchParams({ type: exportType, token })
+    if (stationId)   params.set('station_id', stationId)
+    if (pollutantId) params.set('pollutant_ids', pollutantId)
+
+    setExportLoading(true)
+    setExportError(null)
+
+    fetch(`${BASE}/api/reports/export?${params}`)
+      .then(res => {
+        if (!res.ok) return res.json().then(e => { throw new Error(e.error ?? 'Greška') })
+        return res.blob()
+      })
+      .then(blob => {
+        const url = URL.createObjectURL(blob)
+        const a   = document.createElement('a')
+        a.href    = url
+        a.download = `export_${exportType}_${pollutant.key}_${Date.now()}.xlsx`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+      })
+      .catch(err => setExportError(err.message))
+      .finally(() => setExportLoading(false))
+  }
 
   useEffect(() => {
     if (!stationId) return
@@ -369,8 +427,16 @@ function Podaci() {
             {POLLUTANTS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>
         </div>
-        <button className="export-btn">Export u Excel</button>
+        <button
+          className="export-btn"
+          onClick={handleExport}
+          disabled={exportLoading || !stationId}
+          title={!localStorage.getItem('token') ? 'Prijava je potrebna za export' : ''}
+        >
+          {exportLoading ? 'Exportujem…' : 'Export u Excel'}
+        </button>
       </div>
+      {exportError && <p className="error-msg" style={{ marginTop: 0 }}>{exportError}</p>}
 
       {/* View type tabs */}
       <div className="view-tabs">
