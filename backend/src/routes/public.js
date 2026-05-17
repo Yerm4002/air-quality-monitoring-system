@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const XLSX = require('xlsx');
 const supabase = require('../db');
 
 // GET /api/public/stations — returns all active stations; no authentication required
@@ -225,6 +226,117 @@ router.get('/latest-readings', async (req, res) => {
     });
 
     res.json({ readings: latest });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// GET /api/public/export — download measurements/statistics as .xlsx; no authentication required
+// Params: type (hourly|daily|monthly|yearly), station_id, pollutant_name
+router.get('/export', async (req, res) => {
+  const { type = 'hourly', station_id, pollutant_name } = req.query;
+
+  try {
+    let rows = [];
+
+    if (type === 'hourly') {
+      let query = supabase
+        .from('measurements')
+        .select('timestamp, value, validation_status, stations(station_name, city), pollutants(name, unit)')
+        .order('timestamp', { ascending: false })
+        .limit(5000);
+
+      if (station_id)    query = query.eq('station_id', station_id);
+      if (pollutant_name) {
+        const { data: poll } = await supabase.from('pollutants').select('pollutant_id').eq('name', pollutant_name).single();
+        if (poll) query = query.eq('pollutant_id', poll.pollutant_id);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      rows = (data || []).map(r => ({
+        'Datum i vrijeme': r.timestamp,
+        'Postaja':         r.stations?.station_name,
+        'Grad':            r.stations?.city,
+        'Polutant':        r.pollutants?.name,
+        'Vrijednost':      r.value,
+        'Jedinica':        r.pollutants?.unit,
+      }));
+
+    } else if (type === 'daily') {
+      let query = supabase
+        .from('daily_statistics')
+        .select('date, daily_average, daily_min, daily_max, exceedance_count, stations(station_name, city), pollutants(name, unit)')
+        .order('date', { ascending: false })
+        .limit(2000);
+
+      if (station_id)    query = query.eq('station_id', station_id);
+      if (pollutant_name) {
+        const { data: poll } = await supabase.from('pollutants').select('pollutant_id').eq('name', pollutant_name).single();
+        if (poll) query = query.eq('pollutant_id', poll.pollutant_id);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      rows = (data || []).map(r => ({
+        'Datum':            r.date,
+        'Postaja':          r.stations?.station_name,
+        'Grad':             r.stations?.city,
+        'Polutant':         r.pollutants?.name,
+        'Jedinica':         r.pollutants?.unit,
+        'Dnevni prosjek':   r.daily_average,
+        'Dnevni min':       r.daily_min,
+        'Dnevni max':       r.daily_max,
+        'Broj prekoračenja': r.exceedance_count,
+      }));
+
+    } else if (type === 'monthly' || type === 'yearly') {
+      let query = supabase
+        .from('monthly_statistics')
+        .select('year, month, monthly_average, monthly_min, monthly_max, stations(station_name, city), pollutants(name, unit)')
+        .order('year', { ascending: false })
+        .order('month', { ascending: false });
+
+      if (station_id)    query = query.eq('station_id', station_id);
+      if (pollutant_name) {
+        const { data: poll } = await supabase.from('pollutants').select('pollutant_id').eq('name', pollutant_name).single();
+        if (poll) query = query.eq('pollutant_id', poll.pollutant_id);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      rows = (data || []).map(r => ({
+        'Godina':            r.year,
+        'Mjesec':            r.month,
+        'Postaja':           r.stations?.station_name,
+        'Grad':              r.stations?.city,
+        'Polutant':          r.pollutants?.name,
+        'Jedinica':          r.pollutants?.unit,
+        'Mjes. prosjek':     r.monthly_average,
+        'Mjes. min':         r.monthly_min,
+        'Mjes. max':         r.monthly_max,
+      }));
+    }
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Nema podataka za odabrane filtere.' });
+    }
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook  = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, type);
+
+    const buffer   = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    const filename = `export_${type}_${pollutant_name ?? 'svi'}_${Date.now()}.xlsx`;
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });

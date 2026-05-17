@@ -317,6 +317,7 @@ function Podaci() {
       setExportError('Morate biti prijavljeni da biste eksportovali podatke.')
       return
     }
+
     const pollutant   = POLLUTANTS.find(p => p.key === pollutantKey)
     const pollutantId = pollutantIdMap[pollutant.apiName]
     const exportType  = EXPORT_TYPE_MAP[dataType]
@@ -325,23 +326,30 @@ function Podaci() {
     if (stationId)   params.set('station_id', stationId)
     if (pollutantId) params.set('pollutant_ids', pollutantId)
 
-    setExportLoading(true)
     setExportError(null)
+    setExportLoading(true)
 
     fetch(`${BASE}/api/reports/export?${params}`)
       .then(res => {
-        if (!res.ok) return res.json().then(e => { throw new Error(e.error ?? 'Greška') })
+        if (!res.ok) return res.text().then(text => {
+          let msg = `Greška (${res.status})`
+          try { msg = JSON.parse(text).error ?? msg } catch {}
+          throw new Error(msg)
+        })
         return res.blob()
       })
       .then(blob => {
         const url = URL.createObjectURL(blob)
         const a   = document.createElement('a')
-        a.href    = url
+        a.href     = url
         a.download = `export_${exportType}_${pollutant.key}_${Date.now()}.xlsx`
+        a.style.display = 'none'
         document.body.appendChild(a)
         a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
+        setTimeout(() => {
+          document.body.removeChild(a)
+          URL.revokeObjectURL(url)
+        }, 200)
       })
       .catch(err => setExportError(err.message))
       .finally(() => setExportLoading(false))
@@ -431,7 +439,6 @@ function Podaci() {
           className="export-btn"
           onClick={handleExport}
           disabled={exportLoading || !stationId}
-          title={!localStorage.getItem('token') ? 'Prijava je potrebna za export' : ''}
         >
           {exportLoading ? 'Exportujem…' : 'Export u Excel'}
         </button>

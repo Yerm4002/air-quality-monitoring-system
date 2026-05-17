@@ -50,5 +50,5 @@ app.use('/api/import-logs', importLogsRoutes);
 
 app.listen(process.env.PORT || 3000, () => {
   console.log(`Server radi na portu ${process.env.PORT || 3000}`);
-  startLatestReadingsCollector();
+  startLatestReadingsCollector().catch(err => console.error('[Collector] Fatalna greška:', err.message));
 });

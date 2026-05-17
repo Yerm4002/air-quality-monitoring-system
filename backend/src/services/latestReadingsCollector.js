@@ -2,9 +2,17 @@ const fs = require('fs');
 const path = require('path');
 const cron = require('node-cron');
 const supabase = require('../db');
+const { calculateAndSaveAQI } = require('./aqiCalculator');
 const { calculateDailyStatsForBatch, calculateMonthlyStatsForBatch } = require('./statisticsService');
 
 const FILE_PATH = path.join(__dirname, '../../data/latest_readings.csv');
+
+function getAlertLevel(value, limit) {
+  const ratio = value / limit;
+  if (ratio <= 2) return 'medium';
+  if (ratio <= 3) return 'high';
+  return 'critical';
+}
 
 // Reads latest_readings.csv and batch inserts all rows into measurements table
 async function collectLatestReadings() {
@@ -20,38 +28,53 @@ async function collectLatestReadings() {
     const lines = content.split('\n').filter(l => l.trim());
     const dataLines = lines.slice(1); // skip header row
 
-    // Load lookup tables once per run
+    // Load lookup tables once per run (include limit_value for alert checking)
     const { data: stations }   = await supabase.from('stations').select('station_id, station_name');
-    const { data: pollutants } = await supabase.from('pollutants').select('pollutant_id, name');
+    const { data: pollutants } = await supabase.from('pollutants').select('pollutant_id, name, limit_value');
 
     const stationMap   = Object.fromEntries(stations.map(s => [s.station_name, s.station_id]));
-    const pollutantMap = Object.fromEntries(pollutants.map(p => [p.name, p.pollutant_id]));
+    const pollutantMap = Object.fromEntries(
+      pollutants.map(p => [p.name, { id: p.pollutant_id, limit: parseFloat(p.limit_value) }])
+    );
 
     const inserts = [];
+    const alerts  = [];
 
     for (const line of dataLines) {
       const [station_name, pollutant_name, value] = line.split(',').map(v => v?.trim());
 
-      const station_id   = stationMap[station_name];
-      const pollutant_id = pollutantMap[pollutant_name];
+      const station_id = stationMap[station_name];
+      const pollutant  = pollutantMap[pollutant_name];
 
       if (!station_id) {
         console.warn(`[Collector] Stanica nije pronađena: ${station_name}`);
         continue;
       }
-      if (!pollutant_id) {
+      if (!pollutant) {
         console.warn(`[Collector] Polutant nije pronađen: ${pollutant_name}`);
         continue;
       }
 
+      const numValue = parseFloat(value);
+
       inserts.push({
         station_id,
-        pollutant_id,
-        value: parseFloat(value),
+        pollutant_id: pollutant.id,
+        value: numValue,
         timestamp,
         validation_status: 'pending',
         source: 'fhmz'
       });
+
+      // Queue an alert if the value exceeds the legal limit
+      if (!isNaN(pollutant.limit) && numValue > pollutant.limit) {
+        alerts.push({
+          station_id,
+          pollutant_id: pollutant.id,
+          alert_level: getAlertLevel(numValue, pollutant.limit),
+          message: `${pollutant_name} vrijednost ${numValue} premašuje granicu ${pollutant.limit}`
+        });
+      }
     }
 
     if (inserts.length === 0) {
@@ -59,19 +82,31 @@ async function collectLatestReadings() {
       runStatus = 'error';
       errorMessage = 'No rows to insert';
     } else {
-      // Batch insert all rows in a single Supabase call
-      const { error } = await supabase.from('measurements').insert(inserts);
+      // Batch insert measurements
+      const { error: insertError } = await supabase.from('measurements').insert(inserts);
 
-      if (error) {
-        console.error('[Collector] Greška pri upisivanju:', error.message);
+      if (insertError) {
+        console.error('[Collector] Greška pri upisivanju:', insertError.message);
         runStatus = 'error';
-        errorMessage = error.message;
+        errorMessage = insertError.message;
       } else {
         rowsInserted = inserts.length;
         console.log(`[Collector] Upisano ${inserts.length} mjerenja`);
+
+        // Insert alerts for all threshold exceedances
+        if (alerts.length > 0) {
+          await supabase.from('alerts').insert(alerts);
+          console.log(`[Collector] Kreirano ${alerts.length} upozorenja.`);
+        }
+
+        // Recalculate AQI for every station that got new readings
+        const uniqueStationIds = [...new Set(inserts.map(r => r.station_id))];
+        await calculateAndSaveAQI(uniqueStationIds);
+
+        // Recalculate daily and monthly statistics
         await calculateDailyStatsForBatch(inserts);
         await calculateMonthlyStatsForBatch(inserts);
-        console.log('[Collector] Statistike ažurirane.');
+        console.log('[Collector] AQI i statistike ažurirane.');
       }
     }
   } catch (err) {
@@ -81,21 +116,27 @@ async function collectLatestReadings() {
   }
 
   // Write a log entry to the collector_logs table so admins can review import history
-  await supabase.from('collector_logs').insert({
+  const { error: logError } = await supabase.from('collector_logs').insert({
     run_at: timestamp,
     rows_inserted: rowsInserted,
     status: runStatus,
     error_message: errorMessage
   });
+  if (logError) console.warn('[Collector] Nije moguće zapisati log:', logError.message);
 }
 
-// Starts the collector immediately and schedules it to run every hour
-function startLatestReadingsCollector() {
-  collectLatestReadings().catch(err => console.error('[Collector] Greška pri pokretanju:', err));
+// Starts the collector and schedules it to run every hour.
+// Awaits the initial run so the server logs show completion before "Pokrenut".
+async function startLatestReadingsCollector() {
+  try {
+    await collectLatestReadings();
+  } catch (err) {
+    console.error('[Collector] Greška pri pokretanju:', err.message);
+  }
 
   // Run every hour at :00
   cron.schedule('0 * * * *', () => {
-    collectLatestReadings().catch(err => console.error('[Collector] Greška:', err));
+    collectLatestReadings().catch(err => console.error('[Collector] Greška:', err.message));
   });
 
   console.log('[Collector] Pokrenut, radi svaki sat.');
