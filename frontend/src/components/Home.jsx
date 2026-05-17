@@ -1,32 +1,22 @@
-<<<<<<< HEAD
-import { useState } from 'react'
-import StationRow from './StationCard.jsx'
-import AQIMap from './Map.jsx'
-import StationPanel from './StationPanel.jsx'
-import { STATIONS } from '../data/stations.js'
-import { AQI_INFO } from '../utils/eaqi.js'
-=======
 import { useState, useEffect } from 'react'
 import StationRow from './StationCard.jsx'
 import AQIMap from './Map.jsx'
 import StationPanel from './StationPanel.jsx'
 import { AQI_INFO } from '../utils/eaqi.js'
 import { api } from '../api.js'
->>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 import './Home.css'
 
 const ZONES = ['Sve zone', 'Zenica', 'Kakanj', 'Doboj', 'Zavidovići', 'Žepče', 'Maglaj', 'Tešanj', 'Visoko']
-const TIME_RANGES = ['1 sat', '2 sata', '4 sata', '8 sati', '12 sati', '24 sata', '48 sati']
+const TIME_RANGES = [
+  { label: '1 sat',   hours: 1  },
+  { label: '2 sata',  hours: 2  },
+  { label: '4 sata',  hours: 4  },
+  { label: '8 sati',  hours: 8  },
+  { label: '12 sati', hours: 12 },
+  { label: '24 sata', hours: 24 },
+  { label: '48 sati', hours: 48 },
+]
 const AQI_LEGEND = Object.entries(AQI_INFO).map(([level, info]) => ({ level: Number(level), ...info }))
-<<<<<<< HEAD
-
-function Home() {
-  const [zone, setZone] = useState('Sve zone')
-  const [timeRange, setTimeRange] = useState('1 sat')
-  const [selectedStation, setSelectedStation] = useState(null)
-
-  const filtered = zone === 'Sve zone' ? STATIONS : STATIONS.filter((s) => s.zone === zone)
-=======
 
 const POLLUTANT_MAP = { 'PM2.5': 'pm25', 'PM10': 'pm10', 'NO2': 'no2', 'O3': 'o3', 'SO2': 'so2', 'CO': 'co' }
 
@@ -57,26 +47,27 @@ function mapStations(rawStations, readings) {
 
 function Home() {
   const [zone, setZone]                   = useState('Sve zone')
-  const [timeRange, setTimeRange]         = useState('1 sat')
+  const [timeRange, setTimeRange]         = useState(TIME_RANGES[0])
   const [selectedStation, setSelectedStation] = useState(null)
   const [stations, setStations]           = useState([])
   const [loading, setLoading]             = useState(true)
   const [error, setError]                 = useState(null)
 
   useEffect(() => {
+    setLoading(true)
+    setError(null)
     Promise.all([
       api.get('/api/public/stations'),
-      api.get('/api/public/latest-readings'),
+      api.get(`/api/public/latest-readings?hours=${timeRange.hours}`),
     ])
       .then(([stationsData, readingsData]) => {
         setStations(mapStations(stationsData.stations, readingsData.readings))
       })
       .catch(() => setError('Nije moguće učitati podatke sa servera.'))
       .finally(() => setLoading(false))
-  }, [])
+  }, [timeRange])
 
   const filtered = zone === 'Sve zone' ? stations : stations.filter(s => s.zone === zone)
->>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
   return (
     <div className="home">
@@ -109,41 +100,13 @@ function Home() {
         </div>
         <div className="control-group">
           <label htmlFor="time-select">Podaci prije:</label>
-          <select id="time-select" value={timeRange} onChange={(e) => setTimeRange(e.target.value)}>
-            {TIME_RANGES.map((t) => <option key={t} value={t}>{t}</option>)}
+          <select id="time-select" value={timeRange.hours} onChange={(e) => setTimeRange(TIME_RANGES.find(t => t.hours === Number(e.target.value)))}>
+            {TIME_RANGES.map((t) => <option key={t.hours} value={t.hours}>{t.label}</option>)}
           </select>
         </div>
         <button className="export-btn">Export u Excel</button>
       </div>
 
-<<<<<<< HEAD
-      <AQIMap stations={STATIONS} onStationClick={setSelectedStation} />
-
-      {selectedStation && (
-        <StationPanel station={selectedStation} onClose={() => setSelectedStation(null)} />
-      )}
-
-      <div className="table-wrapper">
-        <table className="stations-table">
-          <thead>
-            <tr>
-              <th>Mjerna postaja</th>
-              <th>Indeks</th>
-              <th>PM10<br /><span className="unit">µg/m³</span></th>
-              <th>PM2.5<br /><span className="unit">µg/m³</span></th>
-              <th>NO₂<br /><span className="unit">µg/m³</span></th>
-              <th>O₃<br /><span className="unit">µg/m³</span></th>
-              <th>SO₂<br /><span className="unit">µg/m³</span></th>
-              <th>CO<br /><span className="unit">mg/m³</span></th>
-              <th>Ažurirano</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((station) => <StationRow key={station.id} station={station} />)}
-          </tbody>
-        </table>
-      </div>
-=======
       {loading && <p className="loading-msg">Učitavanje podataka…</p>}
       {error   && <p className="error-msg">{error}</p>}
 
@@ -177,7 +140,6 @@ function Home() {
           </div>
         </>
       )}
->>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
       <p className="disclaimer">
         * Prikazani podaci nisu službeni podaci ispitnih laboratorija i mogu se promijeniti

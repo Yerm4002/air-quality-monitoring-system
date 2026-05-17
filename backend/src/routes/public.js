@@ -83,10 +83,12 @@ router.get('/alerts', async (req, res) => {
   }
 });
 
-// GET /api/public/latest-readings — most recent measurement per pollutant per station (last 7 days)
+// GET /api/public/latest-readings — most recent measurement per pollutant per station
+// Optional query param: hours (default 168 = 7 days)
 router.get('/latest-readings', async (req, res) => {
   try {
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const hours = Math.min(Math.max(parseInt(req.query.hours) || 168, 1), 168);
+    const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase
       .from('measurements')
