@@ -47,27 +47,15 @@ router.get('/aqi', async (req, res) => {
   }
 });
 
-<<<<<<< HEAD
-// GET /api/public/measurements/:stationId — returns accepted measurements from the last 24 hours
-router.get('/measurements/:stationId', async (req, res) => {
-  try {
-    // Calculate the timestamp 24 hours ago to use as the lower bound
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-=======
 // GET /api/public/measurements/:stationId — returns measurements from the last 7 days
 router.get('/measurements/:stationId', async (req, res) => {
   try {
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
->>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 
     const { data, error } = await supabase
       .from('measurements')
       .select('measurement_id, value, timestamp, pollutants(name, unit)')
       .eq('station_id', req.params.stationId)
-<<<<<<< HEAD
-      .eq('validation_status', 'accepted')
-=======
->>>>>>> 97ac83c09320221a00798467fe32ec5030356458
       .gte('timestamp', since)
       .order('timestamp', { ascending: false });
 
@@ -79,8 +67,6 @@ router.get('/measurements/:stationId', async (req, res) => {
   }
 });
 
-<<<<<<< HEAD
-=======
 // GET /api/public/alerts — returns all alerts ordered by most recent first; no authentication required
 router.get('/alerts', async (req, res) => {
   try {
@@ -126,5 +112,4 @@ router.get('/latest-readings', async (req, res) => {
   }
 });
 
->>>>>>> 97ac83c09320221a00798467fe32ec5030356458
 module.exports = router;

@@ -3,6 +3,7 @@ const router = express.Router();
 const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
+const { sendAlertEmail } = require('../services/emailService');
 
 // GET /api/alerts — returns all alerts ordered by most recent first
 router.get('/', authenticateToken, async (req, res) => {
@@ -31,6 +32,42 @@ router.get('/unresolved', authenticateToken, async (req, res) => {
 
     if (error) throw error;
     res.json({ alerts: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// POST /api/alerts — manually create a new alert and send an email notification
+// Required body: station_id, alert_level, message
+// Optional body: pollutant_id
+router.post('/', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
+  const { station_id, pollutant_id, alert_level, message } = req.body;
+
+  if (!station_id || !alert_level || !message) {
+    return res.status(400).json({ error: 'station_id, alert_level i message su obavezni' });
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('alerts')
+      .insert({ station_id, pollutant_id: pollutant_id || null, alert_level, message, is_resolved: false })
+      .select('*, stations(station_name), pollutants(name)')
+      .single();
+
+    if (error) throw error;
+
+    // Send email notification asynchronously — do not block the response
+    sendAlertEmail({
+      station_id,
+      station_name: data.stations?.station_name,
+      pollutant_id,
+      pollutant_name: data.pollutants?.name,
+      alert_level,
+      message
+    }).catch(err => console.error('[Alerts] Email error:', err.message));
+
+    res.status(201).json({ alert: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
