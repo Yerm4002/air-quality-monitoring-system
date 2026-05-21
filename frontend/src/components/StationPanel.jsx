@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip, ReferenceArea,
@@ -7,18 +7,26 @@ import {
 import { getAQIInfo } from '../utils/eaqi.js'
 import { api } from '../api.js'
 import { lookupStationInfo, POLLUTANT_TAG_COLORS, ZONE_META } from '../data/stationInfo.js'
+import { LIMITS, NETWORKS } from '../data/stations.js'
 import './StationPanel.css'
 
+// ── Constants ────────────────────────────────────────────────────────────────
+
 const POLLUTANT_COLORS = {
-  pm10: '#e74c3c',
-  pm25: '#e67e22',
-  no2:  '#8e44ad',
-  o3:   '#2980b9',
-  so2:  '#27ae60',
-  co:   '#7f8c8d',
+  pm10: '#e74c3c', pm25: '#e67e22', no2: '#8e44ad',
+  o3:   '#2980b9', so2:  '#27ae60', co:  '#7f8c8d',
 }
 
 const POLL_KEY_MAP = { 'O3': 'o3', 'NO2': 'no2', 'SO2': 'so2', 'PM10': 'pm10', 'PM2.5': 'pm25', 'CO': 'co' }
+
+const POLL_COLS = [
+  { key: 'pm10', label: 'PM10',  unit: 'µg/m³' },
+  { key: 'pm25', label: 'PM2.5', unit: 'µg/m³' },
+  { key: 'no2',  label: 'NO₂',   unit: 'µg/m³' },
+  { key: 'so2',  label: 'SO₂',   unit: 'µg/m³' },
+  { key: 'o3',   label: 'O₃',    unit: 'µg/m³' },
+  { key: 'co',   label: 'CO',    unit: 'mg/m³'  },
+]
 
 const AQI_BANDS = [
   { y1: 0,   y2: 25,  fill: '#50f0e6' },
@@ -36,6 +44,18 @@ const PIE_DATA_KEYS = [
   { key: 'so2',  label: 'SO₂'   },
   { key: 'co',   label: 'CO'    },
 ]
+
+const STATUS_LABELS = {
+  active:      { label: 'Aktivna',    color: '#27ae60' },
+  inactive:    { label: 'Neaktivna',  color: '#e74c3c' },
+  maintenance: { label: 'Održavanje', color: '#f39c12' },
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function pctColor(ratio) {
+  return ratio >= 1 ? '#c0392b' : ratio >= 0.75 ? '#e67e22' : '#27ae60'
+}
 
 function transformMeasurements(measurements) {
   const map = {}
@@ -56,6 +76,161 @@ function transformMeasurements(measurements) {
   })
 }
 
+// ── Pollutant card (section 2) ───────────────────────────────────────────────
+
+function PollutantCard({ col, val }) {
+  const limit   = LIMITS[col.key]?.value
+  const ratio   = val != null && limit ? val / limit : null
+  const color   = ratio != null ? pctColor(ratio) : '#b0bec8'
+  const exceeds = ratio != null && ratio >= 1
+
+  return (
+    <div className={`sp-poll-card${exceeds ? ' sp-poll-card--exceeds' : ''}`}>
+      <span className="sp-poll-name">{col.label}</span>
+      <span className="sp-poll-value" style={{ color: val != null ? color : '#b0bec8' }}>
+        {val != null ? val : '—'}
+        {exceeds && <span className="sp-poll-warn"> ⚠</span>}
+      </span>
+      <span className="sp-poll-unit">{col.unit}</span>
+      {val != null && ratio != null && (
+        <div className="sp-poll-bar">
+          <div
+            className="sp-poll-bar-fill"
+            style={{ width: `${Math.min(ratio * 100, 100)}%`, background: color }}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Info tab ─────────────────────────────────────────────────────────────────
+
+function InfoTab({ info, station }) {
+  if (!info) {
+    return (
+      <div className="sp-info-cols">
+        <div className="sp-info-col">
+          <p className="sp-info-col-title">O stanici</p>
+          <p className="sp-info-empty">Nema statičkih podataka za ovu stanicu.</p>
+        </div>
+        <div className="sp-info-col">
+          <p className="sp-info-col-title">Dodatne informacije</p>
+          <p className="sp-info-empty">Nema opisa.</p>
+          <p className="sp-coords">{station.lat?.toFixed(4)}, {station.lng?.toFixed(4)}</p>
+        </div>
+      </div>
+    )
+  }
+
+  const zoneMeta = Object.entries(ZONE_META).find(([k]) => info.zona?.startsWith(k))?.[1]
+    ?? { icon: '📍', color: '#5d6d7e' }
+
+  return (
+    <div className="sp-info-cols">
+      {/* Left column */}
+      <div className="sp-info-col">
+        <p className="sp-info-col-title">O stanici</p>
+
+        <div className="info-location">
+          <span className="info-location-icon">📌</span>
+          <span>{info.lokacija}</span>
+        </div>
+
+        <div className="info-facts">
+          <div className="info-fact">
+            <span className="info-fact-label">U radu od</span>
+            <span className="info-fact-value">{info.uRaduOd ?? '—'}</span>
+          </div>
+          <div className="info-fact">
+            <span className="info-fact-label">Nadm. visina</span>
+            <span className="info-fact-value">{info.nadmorskaVisina ?? '—'}</span>
+          </div>
+          <div className="info-fact">
+            <span className="info-fact-label">Tip okoline</span>
+            <span className="info-fact-value" style={{ color: zoneMeta.color }}>
+              {zoneMeta.icon} {info.zona}
+            </span>
+          </div>
+          {info.koordinate && (
+            <>
+              <div className="info-fact">
+                <span className="info-fact-label">Geografska dužina</span>
+                <span className="info-fact-value">{info.koordinate.E}</span>
+              </div>
+              <div className="info-fact">
+                <span className="info-fact-label">Geografska širina</span>
+                <span className="info-fact-value">{info.koordinate.N}</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        {info.polutanti?.length > 0 && (
+          <div className="info-section">
+            <h4 className="info-section-title">Mjereni polutanti</h4>
+            <div className="info-tags">
+              {info.polutanti.map(p => {
+                const c = POLLUTANT_TAG_COLORS[p] ?? { bg: '#f2f3f4', text: '#555', border: '#aaa' }
+                return (
+                  <span key={p} className="info-tag" style={{ background: c.bg, color: c.text, borderColor: c.border }}>
+                    {p}
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {info.meteo?.length > 0 && (
+          <div className="info-section">
+            <h4 className="info-section-title">Meteorološki parametri</h4>
+            <ul className="info-meteo">
+              {info.meteo.map((m, i) => <li key={i}>{m}</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {/* Right column */}
+      <div className="sp-info-col">
+        <p className="sp-info-col-title">Dodatne informacije</p>
+
+        {info.mobilna && (
+          <span className="info-mobile-badge">Mobilna / planirana mjerenja</span>
+        )}
+
+        <div className="info-section">
+          <h4 className="info-section-title">O stanici</h4>
+          <p className="info-desc">{info.opis ?? 'Nema opisa.'}</p>
+        </div>
+
+        {info.glavniIzvori?.length > 0 && (
+          <div className="info-section">
+            <h4 className="info-section-title">Glavni izvori zagađenja</h4>
+            <ul className="info-sources">
+              {info.glavniIzvori.map((s, i) => (
+                <li key={i}><span className="info-source-icon">⚠️</span>{s}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {info.napomena && (
+          <div className="info-note">
+            <span className="info-note-icon">ℹ️</span>
+            <em>{info.napomena}</em>
+          </div>
+        )}
+
+        <p className="sp-coords">{station.lat?.toFixed(4)}, {station.lng?.toFixed(4)}</p>
+      </div>
+    </div>
+  )
+}
+
+// ── Mjerenja tab ─────────────────────────────────────────────────────────────
+
 function CustomLegend() {
   return (
     <div className="chart-legend">
@@ -66,129 +241,13 @@ function CustomLegend() {
   )
 }
 
-// ── Info tab ────────────────────────────────────────────────────────────────
-function InfoTab({ info }) {
-  if (!info) {
-    return (
-      <div className="info-empty">
-        <p>Nema statičkih podataka za ovu stanicu.</p>
-      </div>
-    )
-  }
-
-  const zoneMeta = Object.entries(ZONE_META).find(([k]) => info.zona?.startsWith(k))?.[1]
-    ?? { icon: '📍', color: '#5d6d7e' }
-
-  return (
-    <div className="info-tab">
-      {/* zone + mobile badge */}
-      <div className="info-badges-row">
-        <span className="info-zone-badge" style={{ borderColor: zoneMeta.color, color: zoneMeta.color }}>
-          {zoneMeta.icon} {info.zona}
-        </span>
-        {info.mobilna && (
-          <span className="info-mobile-badge">Mobilna / planirana mjerenja</span>
-        )}
-      </div>
-
-      {/* location */}
-      <div className="info-location">
-        <span className="info-location-icon">📌</span>
-        <span>{info.lokacija}</span>
-      </div>
-
-      {/* key facts grid */}
-      <div className="info-facts">
-        <div className="info-fact">
-          <span className="info-fact-label">U radu od</span>
-          <span className="info-fact-value">{info.uRaduOd ?? '—'}</span>
-        </div>
-        <div className="info-fact">
-          <span className="info-fact-label">Nadm. visina</span>
-          <span className="info-fact-value">{info.nadmorskaVisina ?? '—'}</span>
-        </div>
-        {info.koordinate && (
-          <>
-            <div className="info-fact">
-              <span className="info-fact-label">Geografska dužina</span>
-              <span className="info-fact-value">{info.koordinate.E}</span>
-            </div>
-            <div className="info-fact">
-              <span className="info-fact-label">Geografska širina</span>
-              <span className="info-fact-value">{info.koordinate.N}</span>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* pollutant tags */}
-      <div className="info-section">
-        <h4 className="info-section-title">Mjereni polutanti</h4>
-        <div className="info-tags">
-          {info.polutanti.map(p => {
-            const c = POLLUTANT_TAG_COLORS[p] ?? { bg: '#f2f3f4', text: '#555', border: '#aaa' }
-            return (
-              <span key={p} className="info-tag" style={{ background: c.bg, color: c.text, borderColor: c.border }}>
-                {p}
-              </span>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* description */}
-      <div className="info-section">
-        <h4 className="info-section-title">O stanici</h4>
-        <p className="info-desc">{info.opis}</p>
-      </div>
-
-      {/* main sources */}
-      <div className="info-section">
-        <h4 className="info-section-title">Glavni izvori zagađenja</h4>
-        <ul className="info-sources">
-          {info.glavniIzvori.map((s, i) => (
-            <li key={i}><span className="info-source-icon">⚠️</span>{s}</li>
-          ))}
-        </ul>
-      </div>
-
-      {/* meteo */}
-      <div className="info-section">
-        <h4 className="info-section-title">Meteorološki parametri</h4>
-        <ul className="info-meteo">
-          {info.meteo.map((m, i) => <li key={i}>{m}</li>)}
-        </ul>
-      </div>
-
-      {/* note */}
-      {info.napomena && (
-        <div className="info-note">
-          <span className="info-note-icon">ℹ️</span>
-          <em>{info.napomena}</em>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ── Measurements tab ─────────────────────────────────────────────────────────
 function MjerenjaTab({ station, hours, chartData, chartLoading }) {
   const pieData = PIE_DATA_KEYS.map(({ key, label }) => ({
     name: label, value: station[key] ?? 0, color: POLLUTANT_COLORS[key],
   })).filter(d => d.value > 0)
 
   return (
-    <>
-      <div className="panel-readings">
-        {PIE_DATA_KEYS.map(({ key, label }) => (
-          <div key={key} className="reading-item" style={{ '--dot-color': POLLUTANT_COLORS[key] }}>
-            <span className="reading-label">{label}</span>
-            <span className="reading-value">{station[key] != null ? station[key] : '—'}</span>
-            <span className="reading-unit">{key === 'co' ? 'mg/m³' : 'µg/m³'}</span>
-          </div>
-        ))}
-      </div>
-
+    <div className="sp-mjerenja">
       <div className="panel-section">
         <h3 className="panel-section-title">
           Podaci za posljednjih {hours ?? 24}{' '}
@@ -235,22 +294,25 @@ function MjerenjaTab({ station, hours, chartData, chartLoading }) {
           </PieChart>
         </ResponsiveContainer>
       </div>
-    </>
+    </div>
   )
 }
 
 // ── Main component ───────────────────────────────────────────────────────────
+
 function StationPanel({ station, onClose, hours }) {
-  const [activeTab, setActiveTab]     = useState('info')
-  const [chartData, setChartData]     = useState([])
+  const [activeTab, setActiveTab]       = useState('mjerenja')
+  const [chartData, setChartData]       = useState([])
   const [chartLoading, setChartLoading] = useState(true)
 
-  const aqi        = getAQIInfo(station)
-  const stationInfo = lookupStationInfo(station.name, station.zone)
+  const aqi     = getAQIInfo(station)
+  const stInfo  = lookupStationInfo(station.name, station.zone)
+  const status  = STATUS_LABELS[station.status] ?? STATUS_LABELS.inactive
+  const network = NETWORKS.find(n => n.id === station.networkId)
 
-  // Reset tab and reload chart when station changes
+  // Reload chart when station or time range changes
   useEffect(() => {
-    setActiveTab('info')
+    setActiveTab('mjerenja')
     setChartLoading(true)
     api.get(`/api/public/measurements/${station.id}?hours=${hours ?? 24}`)
       .then(data => setChartData(transformMeasurements(data.measurements)))
@@ -258,38 +320,77 @@ function StationPanel({ station, onClose, hours }) {
       .finally(() => setChartLoading(false))
   }, [station.id, hours])
 
+  // Close on Escape
+  const handleKey = useCallback(e => { if (e.key === 'Escape') onClose() }, [onClose])
+  useEffect(() => {
+    document.addEventListener('keydown', handleKey)
+    return () => document.removeEventListener('keydown', handleKey)
+  }, [handleKey])
+
   return (
-    <div className="station-panel">
-      <div className="panel-header">
-        <div className="panel-header-left">
-          <span className="panel-station-name">{station.name}</span>
-          <span className="panel-aqi-badge" style={{ background: aqi.color, color: aqi.textColor }}>
-            {aqi.label}
-          </span>
+    <div className="sp-backdrop" onClick={onClose}>
+      <div className="sp-modal" onClick={e => e.stopPropagation()}>
+
+        {/* ── Header ── */}
+        <div className="sp-header">
+          <div className="sp-header-left">
+            <h2 className="sp-station-name">{station.name}</h2>
+            <div className="sp-header-badges">
+              {station.zone && <span className="sp-badge">{station.zone}</span>}
+              {station.type && <span className="sp-badge">{station.type}</span>}
+              {network      && <span className="sp-badge sp-badge--network">{network.abbr}</span>}
+            </div>
+          </div>
+          <div className="sp-header-right">
+            <span className="sp-aqi-large" style={{ background: aqi.color, color: aqi.textColor }}>
+              {aqi.label}
+            </span>
+            <div className="sp-status">
+              <span className="sp-status-dot" style={{ background: status.color }} />
+              <span>{status.label}</span>
+            </div>
+          </div>
+          <button className="sp-close" onClick={onClose} aria-label="Zatvori">×</button>
         </div>
-        <button className="panel-close" onClick={onClose}>✕</button>
-      </div>
 
-      <div className="panel-tabs">
-        <button
-          className={`panel-tab${activeTab === 'info' ? ' panel-tab--active' : ''}`}
-          onClick={() => setActiveTab('info')}
-        >
-          Info
-        </button>
-        <button
-          className={`panel-tab${activeTab === 'mjerenja' ? ' panel-tab--active' : ''}`}
-          onClick={() => setActiveTab('mjerenja')}
-        >
-          Mjerenja
-        </button>
-      </div>
+        {/* ── Scrollable body ── */}
+        <div className="sp-body">
 
-      <div className="panel-body">
-        {activeTab === 'info'
-          ? <InfoTab info={stationInfo} />
-          : <MjerenjaTab station={station} hours={hours} chartData={chartData} chartLoading={chartLoading} />
-        }
+          {/* Section 2: Pollutant readings */}
+          <div className="sp-readings-section">
+            <p className="sp-section-label">Trenutne vrijednosti</p>
+            <div className="sp-readings-grid">
+              {POLL_COLS.map(col => (
+                <PollutantCard key={col.key} col={col} val={station[col.key] ?? null} />
+              ))}
+            </div>
+          </div>
+
+          {/* Tab bar */}
+          <div className="sp-tabs">
+            <button
+              className={`sp-tab${activeTab === 'info' ? ' sp-tab--active' : ''}`}
+              onClick={() => setActiveTab('info')}
+            >
+              Info
+            </button>
+            <button
+              className={`sp-tab${activeTab === 'mjerenja' ? ' sp-tab--active' : ''}`}
+              onClick={() => setActiveTab('mjerenja')}
+            >
+              Mjerenja
+            </button>
+          </div>
+
+          {/* Section 3: Tab content */}
+          <div className="sp-tab-content">
+            {activeTab === 'info'
+              ? <InfoTab info={stInfo} station={station} />
+              : <MjerenjaTab station={station} hours={hours} chartData={chartData} chartLoading={chartLoading} />
+            }
+          </div>
+
+        </div>
       </div>
     </div>
   )

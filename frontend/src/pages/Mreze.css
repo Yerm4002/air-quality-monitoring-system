@@ -1,46 +1,739 @@
-.network-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-
-.network-card {
-  background: white; border: 1px solid #d4dce8; border-radius: 6px;
-  padding: 16px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+/* ── CSS custom properties ── */
+:root {
+  --card-radius: 10px;
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
-.network-card:hover { border-color: #1a5491; box-shadow: 0 2px 8px rgba(26,84,145,0.12); }
-.network-card--active { border-color: #1a5491; border-left: 4px solid #1a5491; background: #f5f8fd; }
 
-.network-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.network-abbr { font-size: 0.78rem; font-weight: 700; color: #5a6a7a; background: #eef2f7; padding: 2px 8px; border-radius: 3px; }
-.network-type { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 3px; }
+/* ── Filter pills ── */
+.network-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.filter-pill {
+  padding: 6px 18px;
+  border-radius: 20px;
+  border: 1px solid #d4dce8;
+  background: white;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #4a5a6a;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.filter-pill:hover {
+  border-color: #1a3a5c;
+  color: #1a3a5c;
+}
+
+.filter-pill--active {
+  background: #1a3a5c;
+  border-color: #1a3a5c;
+  color: white;
+}
+
+/* ── Loading bar ── */
+.mreze__loading-bar {
+  height: 3px;
+  background: #dde8f5;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+@keyframes mreze__bar-sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+.mreze__loading-bar-fill {
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, #1a5491, #4a9fd4, #1a5491, transparent);
+  animation: mreze__bar-sweep 1.4s ease-in-out infinite;
+}
+
+/* ── Skeleton loading ── */
+@keyframes mreze__pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.45; }
+}
+
+.mreze__skeleton-top-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.mreze__skeleton-card {
+  background: white;
+  border: 1px solid #e8edf3;
+  border-radius: var(--card-radius);
+  padding: 18px;
+  animation: mreze__pulse 1.4s ease-in-out infinite;
+}
+
+.mreze__skeleton-line {
+  background: #e8edf3;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+.mreze__skeleton-line--title { height: 18px; width: 65%; }
+.mreze__skeleton-line--sub   { height: 12px; width: 40%; margin-bottom: 16px; }
+
+.mreze__skeleton-poll-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mreze__skeleton-cell {
+  background: #e8edf3;
+  border-radius: 4px;
+  height: 62px;
+}
+
+/* ── Error box ── */
+.mreze__error-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #fff5f5;
+  border: 1px solid #f5c0c0;
+  border-left: 4px solid #c0392b;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.mreze__error-icon {
+  font-size: 1.4rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.mreze__error-box strong {
+  display: block;
+  color: #c0392b;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.mreze__error-box p {
+  color: #7a3030;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+/* ── Networks list ── */
+@keyframes mreze__fade-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.networks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  animation: mreze__fade-in 0.35s ease;
+}
+
+/* ── Network section ── */
+.mreze__network-section {
+  border: 1px solid #d4dce8;
+  border-left: 4px solid var(--net-color, #1a5491);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+.mreze__network-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #f5f8fd;
+  border-bottom: 1px solid #d4dce8;
+}
+
+.mreze__network-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mreze__network-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0d3560;
+}
+
+.mreze__network-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.mreze__network-manager {
+  font-size: 0.76rem;
+  color: #7a8a9a;
+}
+
+/* ── Municipalities stack ── */
+.mreze__municipalities-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Municipality group ── */
+.mreze__municipality-group {
+  padding: 14px 20px 20px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.mreze__municipality-group:last-child {
+  border-bottom: none;
+}
+
+/* Detail panel wrapper */
+.mreze__detail-wrapper {
+  padding: 0 20px 20px;
+  border-top: 1px solid #e0eaf4;
+}
+
+/* ── Municipality table ── */
+.mreze__table-scroll {
+  overflow-x: auto;
+}
+
+.mreze__muni-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  min-width: 680px;
+}
+
+.mreze__muni-table thead tr {
+  background: #1a3a5c;
+  color: white;
+}
+
+.mreze__muni-table th {
+  padding: 9px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mreze__muni-table th:first-child,
+.mreze__muni-table th:nth-child(2) {
+  text-align: left;
+}
+
+.mreze__unit-sub {
+  font-size: 0.66rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.mreze__table-row {
+  border-bottom: 1px solid #eef2f7;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.mreze__table-row:last-child {
+  border-bottom: none;
+}
+
+.mreze__table-row:hover {
+  background: #f5f8fd;
+}
+
+.mreze__table-row--selected {
+  background: #eaf2fb;
+}
+
+.mreze__muni-table td {
+  padding: 9px 12px;
+  text-align: center;
+}
+
+.mreze__td-name {
+  text-align: left;
+  font-weight: 600;
+  color: #0d3560;
+  white-space: nowrap;
+}
+
+.mreze__td-status {
+  text-align: left;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #5a6a7a;
+}
+
+.mreze__municipality-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mreze__muni-pin {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.mreze__muni-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1a5491;
+}
+
+/* ── Station cards column (single column per municipality) ── */
+.mreze__station-cards-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 900px;
+}
+
+/* ── Station card — compact horizontal row ── */
+.mreze__station-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: white;
+  border: 1px solid #d4dce8;
+  border-radius: var(--card-radius);
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: box-shadow 0.2s, border-color 0.15s;
+  /* border-left overridden inline by aqi.color */
+}
+
+.mreze__station-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-color: #b0c4de;
+}
+
+.mreze__station-card--selected {
+  box-shadow: 0 3px 12px rgba(26, 84, 145, 0.16);
+  border-color: #1a5491;
+  background: #fafcff;
+}
+
+/* Station name */
+.mreze__card-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0d3560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  max-width: 180px;
+}
+
+.mreze__card-status-label {
+  font-size: 0.75rem;
+  color: #5a6a7a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Inline pollutants row */
+.mreze__card-polls-row {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mreze__inline-poll-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2px 4px;
+  min-width: 0;
+}
+
+.mreze__inline-poll-label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: #8a9aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.mreze__inline-poll-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.mreze__inline-poll-unit {
+  font-size: 0.5625rem;
+  color: #b0bec8;
+  white-space: nowrap;
+}
+
+/* 4. Coordinates — far right */
+.mreze__card-coords-right {
+  font-size: 0.625rem;
+  color: #c0cdd8;
+  font-family: monospace;
+  flex-shrink: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ── Pollutant cells (detail panel only) ── */
+.mreze__pollutant-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e8edf3;
+  border-radius: 6px;
+  padding: 8px 8px 6px;
+  text-align: center;
+  gap: 2px;
+}
+
+.mreze__pollutant-cell--large {
+  padding: 12px 10px 8px;
+  border-radius: 8px;
+  gap: 3px;
+}
+
+.mreze__poll-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #8a9aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mreze__poll-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mreze__pollutant-cell--large .mreze__poll-value {
+  font-size: 1.15rem;
+}
+
+.mreze__poll-unit {
+  font-size: 0.63rem;
+  color: #b0bec8;
+}
+
+.mreze__progress-bar {
+  width: 100%;
+  height: 3px;
+  background: #e8edf3;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.mreze__progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  min-width: 2px;
+}
+
+/* ── Station detail panel ── */
+.mreze__detail-panel {
+  margin-top: 16px;
+  border: 1px solid #c0d0e0;
+  border-radius: var(--card-radius);
+  background: #fafcff;
+  overflow: hidden;
+  animation: mreze__slide-in 0.2s ease;
+}
+
+@keyframes mreze__slide-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.mreze__detail-header {
+  padding: 16px 20px;
+  background: white;
+  border-bottom: 1px solid #e0eaf4;
+}
+
+.mreze__detail-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.mreze__detail-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0d3560;
+  margin: 0 0 2px;
+}
+
+.mreze__detail-zone {
+  font-size: 0.8rem;
+  color: #7a8a9a;
+}
+
+.mreze__detail-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mreze__close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #d4dce8;
+  background: white;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #5a6a7a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.mreze__close-btn:hover {
+  background: #f0f4f8;
+  color: #0d3560;
+}
+
+.mreze__detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mreze__detail-sep {
+  color: #c0cdd8;
+  font-size: 0.8rem;
+}
+
+.mreze__detail-coords {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #8a9aaa;
+}
+
+/* ── Detail body ── */
+.mreze__detail-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mreze__detail-section-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #7a8a9a;
+  margin: 0 0 12px;
+}
+
+.mreze__detail-pollutants-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+/* ── Charts ── */
+.mreze__detail-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.mreze__chart-block {
+  background: white;
+  border: 1px solid #e0eaf4;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.mreze__chart-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 220px;
+  border: 2px dashed #d4dce8;
+  border-radius: 6px;
+  text-align: center;
+  gap: 8px;
+  padding: 24px;
+}
+
+.mreze__chart-placeholder-icon {
+  font-size: 2.2rem;
+  opacity: 0.45;
+}
+
+.mreze__chart-placeholder-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7a8a9a;
+  margin: 0;
+}
+
+.mreze__chart-placeholder-sub {
+  font-size: 0.75rem;
+  color: #a0aab4;
+  margin: 0;
+}
+
+/* ── Misc ── */
+.no-stations-msg {
+  padding: 20px;
+  color: #8a9aaa;
+  font-size: 0.85rem;
+}
+
+/* ── Shared utility classes (unchanged) ── */
+.network-abbr {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #5a6a7a;
+  background: #eef2f7;
+  padding: 2px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.network-type {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
 .network-type--kantonalna   { background: #e8f4fd; color: #1a5491; }
 .network-type--lokalna      { background: #e8f9ee; color: #27ae60; }
 .network-type--industrijska { background: #fff4e6; color: #e67e22; }
 
-.network-name { font-size: 0.9rem; font-weight: 700; color: #0d3560; margin-bottom: 8px; }
-.network-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.76rem; color: #7a8a9a; margin-bottom: 10px; }
-.network-count { font-size: 0.82rem; font-weight: 600; color: #1a5491; }
-
-.coords { font-size: 0.78rem; color: #8a9aaa; font-family: monospace; }
-
-.network-legal { font-style: italic; font-size: 0.72rem; color: #9aabb8; }
-
-.limit-row td { background: #f0f4f8; }
-.limit-cell {
-  font-size: 0.72rem; color: #5a6a7a; text-align: center;
-  padding: 4px 8px; white-space: nowrap;
+.network-legal {
+  font-style: italic;
+  font-size: 0.71rem;
+  color: #9aabb8;
 }
-.limit-ref { color: #9aabb8; }
 
-.unit-sub { font-size: 0.72rem; font-weight: 400; color: #8a9aaa; }
-
-.val-cell { text-align: right; padding: 10px 12px; font-size: 0.85rem; white-space: nowrap; }
-.exceed-flag { font-size: 0.8rem; }
+.aqi-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
 
 .type-badge {
-  font-size: 0.72rem; color: #5a6a7a; background: #eef2f7;
-  padding: 2px 7px; border-radius: 3px; white-space: nowrap;
+  font-size: 0.71rem;
+  color: #5a6a7a;
+  background: #eef2f7;
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
 }
 
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.status-label {
+  font-size: 0.77rem;
+  color: #5a6a7a;
+}
+
+.municipality-count {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #5a6a7a;
+  background: #eef2f7;
+  padding: 2px 9px;
+  border-radius: 10px;
+}
+
+.val-cell    { text-align: right; padding: 10px 12px; font-size: 0.85rem; white-space: nowrap; }
+.exceed-flag { font-size: 0.8rem; }
+.coords      { font-size: 0.78rem; color: #8a9aaa; font-family: monospace; }
+
 .pravilnik-note {
-  margin-top: 12px; padding: 10px 14px;
-  background: #f5f8fd; border-left: 3px solid #1a5491;
-  font-size: 0.76rem; color: #5a6a7a; border-radius: 0 4px 4px 0;
+  margin-top: 24px;
+  padding: 10px 14px;
+  background: #f5f8fd;
+  border-left: 3px solid #1a5491;
+  font-size: 0.76rem;
+  color: #5a6a7a;
+  border-radius: 0 4px 4px 0;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .mreze__detail-charts {
+    grid-template-columns: 1fr;
+  }
+
+  .mreze__detail-pollutants-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .mreze__skeleton-top-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mreze__network-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mreze__network-header-right {
+    align-items: flex-start;
+  }
+
+  .mreze__detail-pollutants-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
