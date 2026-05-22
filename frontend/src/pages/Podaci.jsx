@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
-  ResponsiveContainer, ComposedChart, LineChart,
-  Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine,
+  ResponsiveContainer, ComposedChart, AreaChart,
+  Bar, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, Cell,
 } from 'recharts'
 import { api } from '../api.js'
 import './Page.css'
@@ -34,40 +34,88 @@ const EXPORT_TYPE_MAP = {
 
 const BASE = 'http://localhost:3000'
 
+const POLL_COLORS = {
+  pm10: '#e67e22',
+  pm25: '#c0392b',
+  no2:  '#8e44ad',
+  o3:   '#27ae60',
+  so2:  '#d4ac0d',
+  co:   '#2980b9',
+}
+
+function severityColor(value, limit) {
+  const pct = value / limit
+  if (pct < 0.5) return '#27ae60'
+  if (pct < 0.8) return '#f1c40f'
+  if (pct < 1.0) return '#e67e22'
+  return '#e74c3c'
+}
+
 // ── Charts ────────────────────────────────────────────────────────────────────
 
-function HourlyChart({ rows, pollutant }) {
+function HourlyChart({ rows, pollutant, color }) {
+  const gradId = `grad-${pollutant.key}`
   return (
     <ResponsiveContainer width="100%" height={300}>
-      <LineChart data={rows} margin={{ top: 8, right: 24, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+      <AreaChart data={rows} margin={{ top: 8, right: 24, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%"  stopColor={color} stopOpacity={0.25} />
+            <stop offset="95%" stopColor={color} stopOpacity={0.03} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" />
         <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
         <YAxis tick={{ fontSize: 11 }} unit={` ${pollutant.unit}`} width={72} />
-        <Tooltip formatter={v => [`${v} ${pollutant.unit}`, pollutant.label]} />
+        <Tooltip formatter={v => [`${v} ${pollutant.unit}`, pollutant.label]}
+          contentStyle={{ borderRadius: 8, fontSize: '0.82rem' }} />
         <ReferenceLine y={pollutant.limit} stroke="#e74c3c" strokeDasharray="5 5"
           label={{ value: `GV ${pollutant.limit}`, position: 'insideTopRight', fontSize: 11, fill: '#e74c3c' }} />
-        <Line type="monotone" dataKey="value" stroke="#1a5491" strokeWidth={2}
-          dot={false} name={pollutant.label} />
-      </LineChart>
+        <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2.5}
+          fill={`url(#${gradId})`} dot={false} name={pollutant.label} activeDot={{ r: 5, fill: color }} />
+      </AreaChart>
     </ResponsiveContainer>
   )
 }
 
-function AggregateChart({ rows, pollutant, xKey }) {
+function ColoredBarChart({ rows, pollutant }) {
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <ComposedChart data={rows} margin={{ top: 8, right: 24, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-        <XAxis dataKey={xKey} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+    <ResponsiveContainer width="100%" height={260}>
+      <ComposedChart data={rows} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" />
+        <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
         <YAxis tick={{ fontSize: 11 }} unit={` ${pollutant.unit}`} width={72} />
-        <Tooltip formatter={v => [`${v} ${pollutant.unit}`]} />
-        <Legend />
+        <Tooltip formatter={v => [`${v} ${pollutant.unit}`, 'Prosjek']}
+          contentStyle={{ borderRadius: 8, fontSize: '0.82rem' }} />
         <ReferenceLine y={pollutant.limit} stroke="#e74c3c" strokeDasharray="5 5"
           label={{ value: `GV ${pollutant.limit}`, position: 'insideTopRight', fontSize: 11, fill: '#e74c3c' }} />
-        <Bar dataKey="avg" name="Prosjek" fill="#1a5491" opacity={0.85} radius={[3, 3, 0, 0]} />
-        <Line type="monotone" dataKey="max" name="Max" stroke="#e74c3c"
-          strokeWidth={1.5} dot={false} strokeDasharray="4 3" />
+        <Bar dataKey="avg" name="Prosjek" radius={[4, 4, 0, 0]} maxBarSize={40}>
+          {rows.map((row, i) => (
+            <Cell key={i} fill={severityColor(row.avg, pollutant.limit)} />
+          ))}
+        </Bar>
+      </ComposedChart>
+    </ResponsiveContainer>
+  )
+}
+
+function TrendLineChart({ rows, pollutant, color }) {
+  return (
+    <ResponsiveContainer width="100%" height={260}>
+      <ComposedChart data={rows} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" />
+        <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+        <YAxis tick={{ fontSize: 11 }} unit={` ${pollutant.unit}`} width={72} />
+        <Tooltip formatter={v => [`${v} ${pollutant.unit}`]}
+          contentStyle={{ borderRadius: 8, fontSize: '0.82rem' }} />
+        <Legend wrapperStyle={{ fontSize: '0.8rem' }} />
+        <ReferenceLine y={pollutant.limit} stroke="#e74c3c" strokeDasharray="5 5"
+          label={{ value: 'GV', position: 'insideTopRight', fontSize: 11, fill: '#e74c3c' }} />
         <Line type="monotone" dataKey="min" name="Min" stroke="#27ae60"
+          strokeWidth={1.5} dot={false} strokeDasharray="4 3" />
+        <Line type="monotone" dataKey="avg" name="Prosjek" stroke={color}
+          strokeWidth={2.5} dot={{ r: 3, fill: color }} activeDot={{ r: 5 }} />
+        <Line type="monotone" dataKey="max" name="Max" stroke="#e74c3c"
           strokeWidth={1.5} dot={false} strokeDasharray="4 3" />
       </ComposedChart>
     </ResponsiveContainer>
@@ -76,7 +124,7 @@ function AggregateChart({ rows, pollutant, xKey }) {
 
 // ── Stat cards ────────────────────────────────────────────────────────────────
 
-function StatCards({ rows, dataType, pollutant }) {
+function StatCards({ rows, dataType, pollutant, color }) {
   if (!rows.length) return null
 
   if (dataType === 'hourly') {
@@ -86,7 +134,7 @@ function StatCards({ rows, dataType, pollutant }) {
     const max     = Math.max(...vals).toFixed(2)
     const exceeds = rows.filter(r => r.exceeds).length
     return (
-      <div className="stats-row">
+      <div className="stats-row" style={{ '--poll-color': color }}>
         <StatCard label="Srednja vrijednost" value={`${avg} ${pollutant.unit}`} />
         <StatCard label="Minimum" value={`${min} ${pollutant.unit}`} />
         <StatCard label="Maksimum" value={`${max} ${pollutant.unit}`} />
@@ -103,7 +151,7 @@ function StatCards({ rows, dataType, pollutant }) {
     const totalExceed = rows.reduce((s, r) => s + r.exceedanceCount, 0)
     const avgOfAvgs   = (rows.reduce((s, r) => s + r.avg, 0) / rows.length).toFixed(2)
     return (
-      <div className="stats-row">
+      <div className="stats-row" style={{ '--poll-color': color }}>
         <StatCard label="Prosjek perioda" value={`${avgOfAvgs} ${pollutant.unit}`} />
         <StatCard label="Najgori dan" value={worst.label} sub={`${worst.avg} ${pollutant.unit}`} soft />
         <StatCard label="Dani s prekoračenjem" value={`${daysOver} / ${rows.length}`}
@@ -122,7 +170,7 @@ function StatCards({ rows, dataType, pollutant }) {
     const overallMin = Math.min(...rows.map(r => r.min)).toFixed(2)
     const overallMax = Math.max(...rows.map(r => r.max)).toFixed(2)
     return (
-      <div className="stats-row">
+      <div className="stats-row" style={{ '--poll-color': color }}>
         <StatCard label="Prosjek perioda" value={`${avgOfAvgs} ${pollutant.unit}`} />
         <StatCard label="Min / Max" value={`${overallMin} / ${overallMax}`} sub={pollutant.unit} />
         <StatCard label="Najgori mjesec" value={worst.label} sub={`${worst.avg} ${pollutant.unit}`} soft />
@@ -133,12 +181,11 @@ function StatCards({ rows, dataType, pollutant }) {
     )
   }
 
-  // yearly
-  const worst      = rows.reduce((a, b) => a.avg > b.avg ? a : b)
-  const yearsOver  = rows.filter(r => r.exceeds).length
-  const avgOfAvgs  = (rows.reduce((s, r) => s + r.avg, 0) / rows.length).toFixed(2)
+  const worst     = rows.reduce((a, b) => a.avg > b.avg ? a : b)
+  const yearsOver = rows.filter(r => r.exceeds).length
+  const avgOfAvgs = (rows.reduce((s, r) => s + r.avg, 0) / rows.length).toFixed(2)
   return (
-    <div className="stats-row">
+    <div className="stats-row" style={{ '--poll-color': color }}>
       <StatCard label="Višegodišnji prosjek" value={`${avgOfAvgs} ${pollutant.unit}`} />
       <StatCard label="Najgora godina" value={worst.label} sub={`${worst.avg} ${pollutant.unit}`} soft />
       <StatCard label="Godine iznad GV" value={`${yearsOver} / ${rows.length}`}
@@ -245,7 +292,6 @@ function DataTable({ rows, dataType, pollutant }) {
     </table>
   )
 
-  // yearly
   return (
     <table className="stations-table">
       <thead>
@@ -376,12 +422,12 @@ function Podaci() {
     } else if (dataType === 'daily') {
       req = api.get(`/api/public/statistics/daily?station_id=${stationId}&pollutant_name=${pollutant.apiName}`)
         .then(data => data.statistics.map(r => ({
-          label:          r.date,
-          avg:            parseFloat(parseFloat(r.daily_average).toFixed(2)),
-          min:            parseFloat(parseFloat(r.daily_min).toFixed(2)),
-          max:            parseFloat(parseFloat(r.daily_max).toFixed(2)),
+          label:           r.date,
+          avg:             parseFloat(parseFloat(r.daily_average).toFixed(2)),
+          min:             parseFloat(parseFloat(r.daily_min).toFixed(2)),
+          max:             parseFloat(parseFloat(r.daily_max).toFixed(2)),
           exceedanceCount: r.exceedance_count ?? 0,
-          exceeds:        parseFloat(r.daily_average) > pollutant.limit,
+          exceeds:         parseFloat(r.daily_average) > pollutant.limit,
         })).reverse())
     } else if (dataType === 'monthly') {
       req = api.get(`/api/public/statistics/monthly?station_id=${stationId}&pollutant_name=${pollutant.apiName}`)
@@ -410,7 +456,9 @@ function Podaci() {
       .finally(() => setLoadingData(false))
   }, [stationId, pollutantKey, dataType])
 
-  const pollutant = POLLUTANTS.find(p => p.key === pollutantKey)
+  const pollutant  = POLLUTANTS.find(p => p.key === pollutantKey)
+  const pollColor  = POLL_COLORS[pollutantKey]
+  const viewLabel  = VIEWS.find(v => v.key === dataType)?.label
 
   return (
     <div className="page">
@@ -458,26 +506,59 @@ function Podaci() {
         ))}
       </div>
 
+      {/* Scroll hint */}
+      {stationId && (
+        <div className="scroll-hint">
+          <span className="scroll-hint-text">Grafovi i tabela ispod</span>
+          <span className="scroll-hint-arrow">↓</span>
+        </div>
+      )}
+
       {error && <p className="error-msg">{error}</p>}
 
       {/* Stat cards */}
-      {!loadingData && <StatCards rows={rows} dataType={dataType} pollutant={pollutant} />}
+      {!loadingData && (
+        <StatCards rows={rows} dataType={dataType} pollutant={pollutant} color={pollColor} />
+      )}
 
-      {/* Chart */}
+      {/* Charts */}
       {!loadingData && rows.length > 0 && (
-        <div className="chart-card">
-          <div className="chart-title">
-            {pollutant.label} — {VIEWS.find(v => v.key === dataType)?.label} pregled
+        dataType === 'hourly' ? (
+          <div className="chart-card">
+            <div className="chart-card-header">
+              <span className="chart-card-dot" style={{ background: pollColor }} />
+              <span className="chart-title">
+                {pollutant.label} — {viewLabel} pregled
+              </span>
+              <span className="chart-card-unit">{pollutant.unit}</span>
+            </div>
+            <HourlyChart rows={rows} pollutant={pollutant} color={pollColor} />
           </div>
-          {dataType === 'hourly'
-            ? <HourlyChart rows={rows} pollutant={pollutant} />
-            : <AggregateChart
-                rows={rows}
-                pollutant={pollutant}
-                xKey="label"
-              />
-          }
-        </div>
+        ) : (
+          <div className="charts-grid">
+            <div className="chart-card">
+              <div className="chart-card-header">
+                <span className="chart-card-dot" style={{ background: pollColor }} />
+                <span className="chart-title">Prosječne vrijednosti — {viewLabel}</span>
+                <span className="chart-legend-hint">
+                  <span className="clh-dot" style={{ background: '#27ae60' }} />dobro
+                  <span className="clh-dot" style={{ background: '#f1c40f' }} />umjereno
+                  <span className="clh-dot" style={{ background: '#e67e22' }} />loše
+                  <span className="clh-dot" style={{ background: '#e74c3c' }} />kritično
+                </span>
+              </div>
+              <ColoredBarChart rows={rows} pollutant={pollutant} />
+            </div>
+            <div className="chart-card">
+              <div className="chart-card-header">
+                <span className="chart-card-dot" style={{ background: pollColor }} />
+                <span className="chart-title">Trend: min / prosjek / max</span>
+                <span className="chart-card-unit">{pollutant.unit}</span>
+              </div>
+              <TrendLineChart rows={rows} pollutant={pollutant} color={pollColor} />
+            </div>
+          </div>
+        )
       )}
 
       {/* Table */}

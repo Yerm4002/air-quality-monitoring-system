@@ -3,7 +3,7 @@
 .page-header {
   background: white;
   border: 1px solid #d4dce8;
-  border-left: 5px solid #1a5491;
+  border-left: 5px solid #17376e;
   padding: 18px 22px;
   border-radius: 4px;
 }
@@ -20,10 +20,10 @@
   padding: 6px 10px; border: 1px solid #b0bed0; border-radius: 4px;
   background: white; font-size: 0.85rem; color: #2c3e50; cursor: pointer;
 }
-.control-group select:focus { outline: none; border-color: #1a5491; }
+.control-group select:focus { outline: none; border-color: #17376e; }
 
 .export-btn {
-  margin-left: auto; padding: 7px 18px; background: #1a5491; color: white;
+  margin-left: auto; padding: 7px 18px; background: #17376e; color: white;
   border: none; border-radius: 4px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
 }
 .export-btn:hover:not(:disabled) { background: #0d3560; }
@@ -37,8 +37,8 @@
 }
 .table-title { font-size: 0.88rem; font-weight: 700; color: #0d3560; }
 .clear-btn {
-  padding: 4px 12px; background: none; border: 1px solid #1a5491;
-  color: #1a5491; border-radius: 4px; font-size: 0.78rem; cursor: pointer;
+  padding: 4px 12px; background: none; border: 1px solid #17376e;
+  color: #17376e; border-radius: 4px; font-size: 0.78rem; cursor: pointer;
 }
 .clear-btn:hover { background: #eaf2fb; }
 

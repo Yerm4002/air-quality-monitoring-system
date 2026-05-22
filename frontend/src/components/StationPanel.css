@@ -83,7 +83,7 @@
 
 .sp-badge--network {
   background: #e8f0fa;
-  color: #1a5491;
+  color: #17376e;
 }
 
 .sp-header-right {
@@ -255,12 +255,12 @@
 }
 
 .sp-tab:hover {
-  color: #1a5491;
+  color: #17376e;
 }
 
 .sp-tab--active {
-  color: #1a5491;
-  border-bottom-color: #1a5491;
+  color: #17376e;
+  border-bottom-color: #17376e;
 }
 
 /* ── Tab content ── */
@@ -373,7 +373,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding-left: 8px;
-  border-left: 3px solid #1a5491;
+  border-left: 3px solid #17376e;
   margin: 0;
 }
 
@@ -482,7 +482,7 @@
   color: #0d3560;
   margin-bottom: 10px;
   padding-left: 8px;
-  border-left: 3px solid #1a5491;
+  border-left: 3px solid #17376e;
 }
 
 .panel-loading {

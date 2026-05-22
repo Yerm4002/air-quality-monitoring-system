@@ -37,7 +37,7 @@
 }
 
 .ktk-error-banner a {
-  color: #1a5491;
+  color: #17376e;
   font-weight: 600;
   white-space: nowrap;
   text-decoration: underline;
@@ -92,7 +92,7 @@
 .ktk-field input:focus,
 .ktk-field select:focus,
 .ktk-field textarea:focus {
-  border-color: #1a5491;
+  border-color: #17376e;
   box-shadow: 0 0 0 3px rgba(26, 84, 145, 0.12);
   background: white;
 }
@@ -138,7 +138,7 @@
 }
 
 .ktk-btn:hover:not(:disabled) {
-  background: #1a5491;
+  background: #17376e;
   transform: translateY(-1px);
 }
 
@@ -199,7 +199,7 @@
 }
 
 a.ktk-info-value {
-  color: #1a5491;
+  color: #17376e;
   text-decoration: none;
 }
 

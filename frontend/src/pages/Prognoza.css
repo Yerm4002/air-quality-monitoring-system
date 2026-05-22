@@ -7,7 +7,7 @@
   border: 1px solid #d4dce8;
   border-radius: 20px;
   font-size: 13px;
-  color: #1a5491;
+  color: #17376e;
   font-weight: 500;
 }
 
@@ -70,7 +70,7 @@
 .forecast-card-day {
   font-size: 13px;
   font-weight: 700;
-  color: #1a5491;
+  color: #17376e;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -109,7 +109,7 @@
 .confidence-bar-fill {
   display: block;
   height: 100%;
-  background: #1a5491;
+  background: #17376e;
   border-radius: 3px;
   transition: width 0.4s ease;
 }
@@ -215,13 +215,13 @@
 }
 
 .day-tab:hover {
-  border-color: #1a5491;
-  color: #1a5491;
+  border-color: #17376e;
+  color: #17376e;
 }
 
 .day-tab--active {
-  background: #1a5491;
-  border-color: #1a5491;
+  background: #17376e;
+  border-color: #17376e;
   color: #fff;
   font-weight: 600;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import myImage from '../assets/images.jpeg'
+import myImage from '../assets/ikk-logo-za-www-231109-2.png'
 import './Navbar.css'
 
 const NAV_ITEMS = [
@@ -23,7 +23,7 @@ function Navbar() {
         <div className="navbar-brand">
           <div className="navbar-logo"><img src={myImage} alt="logo" /></div>
           <div>
-            <span className="navbar-title-main">Kvaliteta zraka u ZDK</span>
+            <span className="navbar-title-main">Kvaliteta zraka u ZENIČKO-DOBOJSKOM KANTONU</span>
             <span className="navbar-title-sub">
               Mreža za praćenje kvalitete zraka – Zeničko-dobojski kanton
             </span>

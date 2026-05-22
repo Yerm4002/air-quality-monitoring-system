@@ -2,11 +2,11 @@
 
 .category-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .cat-tab { padding: 5px 14px; border: 1px solid #d4dce8; border-radius: 20px; background: white; font-size: 0.8rem; color: #5a6a7a; cursor: pointer; transition: all 0.15s; }
-.cat-tab:hover { border-color: #1a5491; color: #1a5491; }
-.cat-tab--active { background: #1a5491; border-color: #1a5491; color: white; }
+.cat-tab:hover { border-color: #17376e; color: #17376e; }
+.cat-tab--active { background: #17376e; border-color: #17376e; color: white; }
 
 .doc-search { padding: 7px 12px; border: 1px solid #b0bed0; border-radius: 4px; font-size: 0.85rem; width: 100%; max-width: 340px; }
-.doc-search:focus { outline: none; border-color: #1a5491; }
+.doc-search:focus { outline: none; border-color: #17376e; }
 
 .doc-list { display: flex; flex-direction: column; gap: 8px; }
 
@@ -23,7 +23,7 @@
 .doc-meta { font-size: 0.76rem; color: #8a9aaa; }
 
 .download-btn {
-  padding: 6px 16px; background: #1a5491; color: white; border: none;
+  padding: 6px 16px; background: #17376e; color: white; border: none;
   border-radius: 4px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .download-btn:hover { background: #0d3560; }

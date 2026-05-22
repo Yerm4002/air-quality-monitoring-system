@@ -23,7 +23,7 @@
 .login-title {
   font-size: 24px;
   font-weight: 700;
-  color: #1a5491;
+  color: #17376e;
   margin-bottom: 6px;
 }
 
@@ -70,12 +70,12 @@
 }
 
 .form-group input:focus {
-  border-color: #1a5491;
+  border-color: #17376e;
 }
 
 .login-btn {
   padding: 12px;
-  background: #1a5491;
+  background: #17376e;
   color: white;
   border: none;
   border-radius: 6px;
