@@ -361,4 +361,23 @@ router.get('/export', async (req, res) => {
   }
 });
 
+// POST /api/public/contact — sends contact form message to institute email
+router.post('/contact', async (req, res) => {
+  console.log('[Contact] Request primljen:', req.body);
+  const { name, email, subject, message } = req.body;
+
+  if (!name?.trim() || !email?.trim() || !message?.trim()) {
+    return res.status(400).json({ error: 'Ime, e-mail i poruka su obavezni.' });
+  }
+
+  const { sendContactEmail } = require('../services/emailService');
+  try {
+    await sendContactEmail({ name, email, subject, message });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[Contact] Greška pri slanju:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

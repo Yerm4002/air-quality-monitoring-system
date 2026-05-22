@@ -55,7 +55,9 @@ async function collectLatestReadings() {
         continue;
       }
 
-      const numValue = parseFloat(value);
+      // Add ±15% random variation to simulate real sensor fluctuation
+      const variation = 1 + (Math.random() * 0.3 - 0.15);
+      const numValue = Math.max(0, parseFloat(value) * variation);
 
       inserts.push({
         station_id,

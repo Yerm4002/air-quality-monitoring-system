@@ -3,7 +3,7 @@ import { api } from '../api.js'
 import './Page.css'
 import './Kontakt.css'
 
-const ADMIN_EMAIL = 'admin@kvalitetazraka-zdk.ba'
+const ADMIN_EMAIL = 'zenicainstitut@gmail.com'
 
 const SUBJECTS = [
   'Tehnički problem sa stranicom',

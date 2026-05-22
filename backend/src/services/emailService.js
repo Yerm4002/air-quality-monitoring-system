@@ -77,4 +77,35 @@ async function sendStationDowntimeEmail(stationName, newStatus) {
   }
 }
 
-module.exports = { sendAlertEmail, sendStationDowntimeEmail };
+// Forwards a contact form submission to the institute inbox
+async function sendContactEmail({ name, email, subject, message }) {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    throw new Error('SMTP nije konfigurisan.');
+  }
+
+  const mailSubject = `[Kontakt] ${subject || 'Upit s web stranice'}`;
+  const body = [
+    `Nova poruka s kontakt forme na ISKZ web stranici.`,
+    ``,
+    `Ime:     ${name}`,
+    `E-mail:  ${email}`,
+    `Tema:    ${subject || '-'}`,
+    ``,
+    `Poruka:`,
+    message,
+    ``,
+    `--- Poslano automatski s iskz.ba kontakt forme ---`
+  ].join('\n');
+
+  await transporter.sendMail({
+    from: `"ISKZ Kontakt" <${process.env.SMTP_USER}>`,
+    to: process.env.CONTACT_EMAIL || process.env.NOTIFY_EMAIL,
+    replyTo: email,
+    subject: mailSubject,
+    text: body,
+  });
+
+  console.log('[Email] Contact message forwarded from', email);
+}
+
+module.exports = { sendAlertEmail, sendStationDowntimeEmail, sendContactEmail };
