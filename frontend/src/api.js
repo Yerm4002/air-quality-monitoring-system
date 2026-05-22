@@ -12,7 +12,11 @@ async function request(method, path, body) {
     ...(body ? { body: JSON.stringify(body) } : {})
   }
   const res = await fetch(`${BASE}${path}`, opts)
-  if (!res.ok) throw new Error(`API ${path} failed: ${res.status}`)
+  if (!res.ok) {
+    let msg = `Greška ${res.status}`
+    try { const j = await res.json(); msg = j.error ?? msg } catch {}
+    throw new Error(msg)
+  }
   return res.json()
 }
 

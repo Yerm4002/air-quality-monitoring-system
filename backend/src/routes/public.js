@@ -185,6 +185,24 @@ router.get('/statistics/yearly', async (req, res) => {
   }
 });
 
+// GET /api/public/documents — returns all published documents; no authentication required
+router.get('/documents', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('documents')
+      .select('document_id, title, category, file_url, file_name, file_size, created_at')
+      .eq('is_published', true)
+      .eq('type', 'document')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json({ documents: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
 // GET /api/public/alerts — returns all alerts ordered by most recent first; no authentication required
 router.get('/alerts', async (req, res) => {
   try {

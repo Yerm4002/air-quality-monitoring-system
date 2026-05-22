@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import myImage from '../assets/ikk-logo-za-www-231109-2.png'
+import myImage from '../assets/ikk-logo-za-www-231109-2.png' 
 import './Navbar.css'
 
 const NAV_ITEMS = [

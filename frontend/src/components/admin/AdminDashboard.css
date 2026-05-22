@@ -232,3 +232,62 @@
 .alert-item.medium .alert-level { color: #f39c12; }
 
 .alert-msg { color: #444; }
+
+.badge.accepted { background: #d4edda; color: #155724; }
+
+/* ── DocumentsManagement ── */
+.dm-wrap { display: flex; flex-direction: column; gap: 16px; }
+
+.dm-toolbar { display: flex; justify-content: flex-end; }
+
+.dm-alert {
+  padding: 10px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;
+}
+.dm-alert--error   { background: #fdecea; color: #c0392b; border: 1px solid #f5c6cb; }
+.dm-alert--success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+
+.dm-form {
+  background: white; border: 1px solid #d4dce8; border-radius: 8px;
+  padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;
+}
+.dm-form-title { font-size: 0.95rem; font-weight: 700; color: #0d3560; margin: 0 0 4px; }
+
+.dm-field { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.dm-field label { font-size: 0.8rem; font-weight: 700; color: #3a4a5a; }
+.dm-field input[type="text"],
+.dm-field select {
+  padding: 8px 12px; border: 1.5px solid #d0dce8; border-radius: 6px;
+  font-size: 0.88rem; outline: none; transition: border-color 0.15s;
+}
+.dm-field input[type="text"]:focus,
+.dm-field select:focus { border-color: #17376e; }
+.dm-field input[type="file"] { font-size: 0.84rem; }
+
+.dm-field--check { justify-content: center; }
+.dm-field--check label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.dm-field-hint { font-size: 0.74rem; color: #8a9aaa; }
+
+.dm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.dm-file-info { font-size: 0.78rem; color: #27ae60; font-weight: 600; }
+
+.dm-table-wrap { background: white; border: 1px solid #d4dce8; border-radius: 8px; overflow: hidden; }
+.dm-loading, .dm-empty { padding: 32px; text-align: center; color: #8a9aaa; font-size: 0.88rem; }
+
+.dm-actions { display: flex; gap: 8px; }
+
+.dm-doc-link { color: #17376e; font-weight: 600; text-decoration: none; }
+.dm-doc-link:hover { text-decoration: underline; }
+
+.dm-btn {
+  padding: 7px 16px; border: none; border-radius: 6px;
+  font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: background 0.15s;
+}
+.dm-btn--primary { background: #17376e; color: white; }
+.dm-btn--primary:hover:not(:disabled) { background: #0d3560; }
+.dm-btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.dm-btn--ghost { background: #f0f4f8; color: #3a4a5a; }
+.dm-btn--ghost:hover { background: #e0e8f0; }
+.dm-btn--danger { background: #fdecea; color: #c0392b; }
+.dm-btn--danger:hover { background: #f5c6cb; }
+.dm-btn--sm { padding: 4px 10px; font-size: 0.76rem; }
