@@ -20,10 +20,10 @@
   padding: 9px 12px; border: 1px solid #b0bed0; border-radius: 4px;
   font-size: 0.88rem; color: #2c3e50; transition: border-color 0.15s;
 }
-.form-group input:focus { outline: none; border-color: #1a5491; }
+.form-group input:focus { outline: none; border-color: #17376e; }
 
 .login-submit {
-  padding: 10px; background: #1a5491; color: white; border: none;
+  padding: 10px; background: #17376e; color: white; border: none;
   border-radius: 4px; font-size: 0.9rem; font-weight: 700; cursor: pointer;
   transition: background 0.15s; margin-top: 4px;
 }
@@ -33,4 +33,4 @@
 .roles-title { font-size: 0.78rem; font-weight: 600; color: #7a8a9a; margin-bottom: 8px; }
 .login-roles ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .login-roles li { font-size: 0.78rem; color: #8a9aaa; padding-left: 12px; position: relative; }
-.login-roles li::before { content: '·'; position: absolute; left: 0; color: #1a5491; }
+.login-roles li::before { content: '·'; position: absolute; left: 0; color: #17376e; }

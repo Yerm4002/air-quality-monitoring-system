@@ -5,6 +5,7 @@ import StationManagement from './StationManagement.jsx'
 import AlertsPanel from './AlertsPanel.jsx'
 import StatisticsCharts from './StatisticsCharts.jsx'
 import UserManagement from './UserManagement.jsx'
+import DocumentsManagement from './DocumentsManagement.jsx'
 
 function AdminDashboard() {
   const [activePage, setActivePage] = useState('dashboard')
@@ -26,6 +27,7 @@ function AdminDashboard() {
             <li className={`sidebar-item ${activePage === 'users' ? 'active' : ''}`} onClick={() => setActivePage('users')}>Korisnici</li>
             <li className={`sidebar-item ${activePage === 'reports' ? 'active' : ''}`} onClick={() => setActivePage('reports')}>Izvještaji</li>
             <li className={`sidebar-item ${activePage === 'alerts' ? 'active' : ''}`} onClick={() => setActivePage('alerts')}>Alarmi</li>
+            <li className={`sidebar-item ${activePage === 'documents' ? 'active' : ''}`} onClick={() => setActivePage('documents')}>Dokumenti</li>
           </ul>
         </nav>
         <div className="sidebar-footer">
@@ -44,6 +46,7 @@ function AdminDashboard() {
             {activePage === 'users' && 'Korisnici'}
             {activePage === 'reports' && 'Izvještaji'}
             {activePage === 'alerts' && 'Alarmi'}
+            {activePage === 'documents' && 'Dokumenti'}
           </h1>
           <span className="admin-user">Admin korisnik</span>
         </div>
@@ -131,10 +134,10 @@ function AdminDashboard() {
 
         {activePage === 'validation' && <ValidationTable />}
         {activePage === 'stations' && <StationManagement />}
-        
+        {activePage === 'users' && <UserManagement />}
         {activePage === 'reports' && <div>Izvještaji (TODO)</div>}
         {activePage === 'alerts' && <AlertsPanel />}
-        {activePage === 'users' && <UserManagement />}
+        {activePage === 'documents' && <DocumentsManagement />}
       </main>
     </div>
   )

@@ -8,22 +8,24 @@
 .page-header {
   background: white;
   border: 1px solid #d4dce8;
-  border-left: 5px solid #1a5491;
+  border-left: 5px solid #17376e;
   padding: 18px 22px;
   border-radius: 4px;
 }
 
 .page-title {
-  font-size: 1.05rem;
-  font-weight: 700;
+  
+  font-weight: 300;
   color: #0d3560;
   margin-bottom: 6px;
+  font-family: 'Google sans'
 }
 
 .page-subtitle {
   font-size: 0.83rem;
   color: #5a6a7a;
   line-height: 1.5;
+  font-family: 'Google sans'
 }
 
 /* AQI Legend bar */
@@ -72,6 +74,11 @@
   gap: 8px;
 }
 
+.control-group--divider {
+  border-left: 1px solid #d4dce8;
+  padding-left: 20px;
+}
+
 .control-group label {
   font-size: 0.83rem;
   font-weight: 600;
@@ -93,13 +100,13 @@
 
 .control-group select:focus {
   outline: none;
-  border-color: #1a5491;
+  border-color: #17376e;
 }
 
 .export-btn {
   margin-left: auto;
   padding: 7px 18px;
-  background: #1a5491;
+  background: #17376e;
   color: white;
   border: none;
   border-radius: 4px;
@@ -110,6 +117,32 @@
 
 .export-btn:hover {
   background: #0d3560;
+}
+
+/* Scroll hint between map and table */
+.table-scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7a8a9a;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scroll-arrow {
+  width: 18px;
+  height: 18px;
+  color: #7a8a9a;
+  animation: bounceDown 1.4s ease-in-out infinite;
+}
+
+@keyframes bounceDown {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(4px); }
 }
 
 /* Table */
@@ -156,16 +189,27 @@
 
 .station-row {
   border-bottom: 1px solid #eef0f4;
-  transition: background 0.1s;
+  transition: background 0.15s;
+  cursor: pointer;
 }
 
 .station-row:hover {
-  background: #f5f8fd;
+  background: #eef4fb;
 }
 
 .station-row:last-child {
   border-bottom: none;
 }
+
+.station-row--selected {
+  background: #dceeff;
+  border-left: 3px solid #17376e;
+}
+
+.station-row--selected:hover {
+  background: #cde4f8;
+}
+
 
 .stations-table td {
   padding: 10px 14px;

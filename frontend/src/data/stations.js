@@ -12,7 +12,33 @@ export const STATIONS = [
 ]
 
 export const NETWORKS = [
-  { id: 1, name: 'Kantonalna mreža ZDK',    abbr: 'KM-ZDK', type: 'kantonalna',   manager: 'Kantonalna uprava ZDK',  contact: 'info@zdk.gov.ba'       },
-  { id: 2, name: 'Lokalna mreža ZDK',       abbr: 'LM-ZDK', type: 'lokalna',      manager: 'Lokalne općine ZDK',     contact: 'okolis@zdk.gov.ba'      },
-  { id: 3, name: 'Industrijska mreža',      abbr: 'IM-ZDK', type: 'industrijska', manager: 'Industrijska postrojenja', contact: 'ekologija@bhsteel.ba'  },
+  { id: 1, abbr: 'FHMZ-ZDK', type: 'kantonalna',   name: 'Federalna mreža za monitoring kvaliteta zraka — ZDK', manager: 'Federalni hidrometeorološki zavod (FHMZ)', contact: 'fhmz@meteo.ba',      legal: 'Zakon o zaštiti zraka FBiH (Sl.novine FBiH 33/03)' },
+  { id: 3, abbr: 'IM-ZDK',   type: 'industrijska', name: 'Industrijska mreža — TE Kakanj',                      manager: 'JP Elektroprivreda BiH — TE Kakanj',     contact: 'ekologija@epbih.ba', legal: 'Okolišna dozvola za TE Kakanj' },
 ]
+
+// Maps backend station_name values to network and station type per ZDK Pravilnik
+// Station types: gradska, pozadinska, prigradska, industrijska, saobraćajna
+export const STATION_INFO = {
+  'Zenica-1': { networkId: 1, type: 'pozadinska gradska' },
+  'Zenica-2': { networkId: 1, type: 'gradska'            },
+  'Zenica-3': { networkId: 1, type: 'gradska'            },
+  'Zenica-4': { networkId: 1, type: 'prigradska'         },
+  'Zenica-5': { networkId: 1, type: 'gradska'            },
+  'Visoko':   { networkId: 1, type: 'pozadinska gradska' },
+  'Maglaj':   { networkId: 1, type: 'pozadinska gradska' },
+  'Tešanj':   { networkId: 1, type: 'pozadinska gradska' },
+  'Tesanj':   { networkId: 1, type: 'pozadinska gradska' },
+  'Kakanj_1': { networkId: 3, type: 'industrijska'       },
+}
+
+// Granične vrijednosti per Pravilnik o graničnim vrijednostima zagađujućih materija u zraku
+// Sl.novine FBiH 1/12, usklađeno s EU Direktivom 2008/50/EC
+// Display limit = most restrictive short-term reference value
+export const LIMITS = {
+  pm10: { value: 50,  unit: 'µg/m³', ref: 'dnevna GV'   },
+  pm25: { value: 25,  unit: 'µg/m³', ref: 'godišnja GV' },
+  no2:  { value: 200, unit: 'µg/m³', ref: 'satna GV'    },
+  so2:  { value: 350, unit: 'µg/m³', ref: 'satna GV'    },
+  o3:   { value: 120, unit: 'µg/m³', ref: '8-satna CV'  },
+  co:   { value: 10,  unit: 'mg/m³', ref: '8-satna GV'  },
+}

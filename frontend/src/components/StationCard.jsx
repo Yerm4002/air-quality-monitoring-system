@@ -2,11 +2,14 @@ import { getAQIInfo } from '../utils/eaqi.js'
 
 export { AQI_INFO } from '../utils/eaqi.js'
 
-function StationRow({ station }) {
+function StationRow({ station, onSelect, selected }) {
   const aqi = getAQIInfo(station)
 
   return (
-    <tr className="station-row">
+    <tr
+      className={`station-row${selected ? ' station-row--selected' : ''}`}
+      onClick={() => onSelect?.(station)}
+    >
       <td className="station-name-cell">
         <span className="station-name">{station.name}</span>
         <span className="station-zone">{station.zone}</span>

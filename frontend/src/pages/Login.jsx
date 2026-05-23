@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import './Login.css'
 
 const ROLES = [
-  { value: 'admin',      label: 'Administrator sustava' },
-  { value: 'dataadmin',  label: 'Administrator podataka' },
-  { value: 'verifier',   label: 'Verifikator podataka' },
-  { value: 'officer',    label: 'Odgovorna osoba za postaju' },
-  { value: 'supervisor', label: 'Nadležno tijelo' },
+  { value: 'admin',           label: 'Administrator sustava' },
+  { value: 'data_admin',      label: 'Administrator podataka' },
+  { value: 'verifier',        label: 'Verifikator podataka' },
+  { value: 'station_manager', label: 'Upravljač postajom' },
+  { value: 'authority',       label: 'Nadležno tijelo' },
 ]
 
 function Login() {
@@ -16,14 +16,30 @@ function Login() {
   const [error, setError]       = useState('')
   const navigate = useNavigate()
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!email || !password) {
       setError('Unesite e-mail i lozinku.')
       return
     }
-    // placeholder — replace with real API call
-    setError('Pogrešan e-mail ili lozinka.')
+    try {
+      const res = await fetch('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error || 'Pogrešan e-mail ili lozinka.')
+        return
+      }
+      localStorage.setItem('token', data.token)
+      localStorage.setItem('role', data.user.role)
+      localStorage.setItem('user', JSON.stringify(data.user))
+      navigate('/admin')
+    } catch {
+      setError('Greška pri prijavi. Pokušajte ponovo.')
+    }
   }
 
   return (

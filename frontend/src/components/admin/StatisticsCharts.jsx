@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { api } from '../../api.js'
 
 function StatisticsCharts() {
   const [stations, setStations] = useState([])
@@ -10,16 +11,9 @@ function StatisticsCharts() {
   const [selectedPollutant, setSelectedPollutant] = useState('')
   const [viewType, setViewType] = useState('daily')
 
-  const token = localStorage.getItem('token')
-
   useEffect(() => {
-    fetch('http://localhost:3000/api/stations')
-      .then(res => res.json())
-      .then(d => setStations(d.stations || []))
-
-    fetch('http://localhost:3000/api/pollutants')
-      .then(res => res.json())
-      .then(d => setPollutants(d.pollutants || []))
+    api.get('/api/stations').then(d => setStations(d.stations || []))
+    api.get('/api/pollutants').then(d => setPollutants(d.pollutants || []))
   }, [])
 
   const fetchData = () => {
@@ -27,11 +21,10 @@ function StatisticsCharts() {
     setLoading(true)
 
     const url = viewType === 'daily'
-      ? `http://localhost:3000/api/statistics/daily?station_id=${selectedStation}&pollutant_id=${selectedPollutant}`
-      : `http://localhost:3000/api/statistics/monthly?station_id=${selectedStation}&pollutant_id=${selectedPollutant}`
+      ? `/api/statistics/daily?station_id=${selectedStation}&pollutant_id=${selectedPollutant}`
+      : `/api/statistics/monthly?station_id=${selectedStation}&pollutant_id=${selectedPollutant}`
 
-    fetch(url, { headers: { 'Authorization': `Bearer ${token}` } })
-      .then(res => res.json())
+    api.get(url)
       .then(d => {
         const raw = viewType === 'daily' ? d.daily_statistics : d.monthly_statistics
         const formatted = (raw || []).map(item => ({

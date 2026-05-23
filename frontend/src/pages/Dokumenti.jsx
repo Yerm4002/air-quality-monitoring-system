@@ -1,44 +1,50 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { api } from '../api.js'
 import './Page.css'
 import './Dokumenti.css'
 
-const DOCS = [
-  { id: 1, title: 'Godišnji izvještaj o kvaliteti zraka ZDK 2025',       type: 'report',       date: '2026-01-15', size: '4.2 MB', category: 'izvjestaji' },
-  { id: 2, title: 'Godišnji izvještaj o kvaliteti zraka ZDK 2024',       type: 'report',       date: '2025-02-10', size: '3.8 MB', category: 'izvjestaji' },
-  { id: 3, title: 'Kantonalni akcijski plan zaštite zraka 2024–2028',     type: 'plan',         date: '2024-03-20', size: '1.1 MB', category: 'planovi'    },
-  { id: 4, title: 'Lokalni plan upravljanja kvalitetom zraka – Zenica',   type: 'plan',         date: '2024-05-12', size: '0.9 MB', category: 'planovi'    },
-  { id: 5, title: 'Studija ekvivalencije PM10 – Zenica Centar',           type: 'study',        date: '2024-08-01', size: '2.3 MB', category: 'studije'    },
-  { id: 6, title: 'Zapisnik o kalibraciji – Zenica BH Steel (Q1 2026)',   type: 'calibration',  date: '2026-03-31', size: '0.3 MB', category: 'kalibracija'},
-  { id: 7, title: 'Zapisnik o kalibraciji – Kakanj TE (Q1 2026)',         type: 'calibration',  date: '2026-03-28', size: '0.3 MB', category: 'kalibracija'},
-  { id: 8, title: 'Metodologija mjerenja onečišćujućih tvari u zraku',    type: 'methodology',  date: '2023-11-05', size: '1.7 MB', category: 'metodologija'},
-  { id: 9, title: 'Zakon o zaštiti zraka FBiH (Sl. novine FBiH 33/03)',  type: 'legislation',  date: '2003-01-01', size: '0.5 MB', category: 'propisi'    },
-]
-
 const CATEGORIES = [
-  { key: 'all',         label: 'Svi dokumenti' },
-  { key: 'izvjestaji',  label: 'Godišnji izvještaji' },
-  { key: 'planovi',     label: 'Akcijski planovi' },
-  { key: 'studije',     label: 'Studije ekvivalencije' },
-  { key: 'kalibracija', label: 'Kalibracija i održavanje' },
-  { key: 'metodologija',label: 'Metodologija' },
-  { key: 'propisi',     label: 'Zakonodavstvo' },
+  { key: 'all',          label: 'Svi dokumenti'            },
+  { key: 'izvjestaji',   label: 'Godišnji izvještaji'       },
+  { key: 'planovi',      label: 'Akcijski planovi'          },
+  { key: 'studije',      label: 'Studije ekvivalencije'     },
+  { key: 'kalibracija',  label: 'Kalibracija i održavanje' },
+  { key: 'metodologija', label: 'Metodologija'              },
+  { key: 'propisi',      label: 'Zakonodavstvo'             },
+  { key: 'ostalo',       label: 'Ostalo'                    },
 ]
 
-const TYPE_ICONS = {
-  report:      '📄',
-  plan:        '📋',
-  study:       '🔬',
-  calibration: '🔧',
-  methodology: '📘',
-  legislation: '⚖️',
+const CATEGORY_ICONS = {
+  izvjestaji:   '📄',
+  planovi:      '📋',
+  studije:      '🔬',
+  kalibracija:  '⚙️',
+  metodologija: '📐',
+  propisi:      '⚖️',
+  ostalo:       '📁',
+}
+
+function formatDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('bs-BA', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 function Dokumenti() {
+  const [docs, setDocs]         = useState([])
+  const [loading, setLoading]   = useState(true)
+  const [error, setError]       = useState(null)
   const [category, setCategory] = useState('all')
-  const [search, setSearch] = useState('')
+  const [search, setSearch]     = useState('')
 
-  const visible = DOCS.filter(d => {
-    const matchCat  = category === 'all' || d.category === category
+  useEffect(() => {
+    api.get('/api/public/documents')
+      .then(data => setDocs(data.documents ?? []))
+      .catch(() => setError('Nije moguće učitati dokumente.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const visible = docs.filter(d => {
+    const matchCat    = category === 'all' || d.category === category
     const matchSearch = d.title.toLowerCase().includes(search.toLowerCase())
     return matchCat && matchSearch
   })
@@ -72,19 +78,40 @@ function Dokumenti() {
         />
       </div>
 
+      {error && <p className="error-msg">{error}</p>}
+
       <div className="doc-list">
-        {visible.map(doc => (
-          <div key={doc.id} className="doc-item">
-            <span className="doc-icon">{TYPE_ICONS[doc.type]}</span>
-            <div className="doc-info">
-              <span className="doc-title">{doc.title}</span>
-              <span className="doc-meta">{doc.date} · {doc.size}</span>
-            </div>
-            <button className="download-btn">⬇ Preuzmi</button>
+        {loading ? (
+          <>
+            {[1, 2, 3].map(i => <div key={i} className="doc-item doc-item--skeleton" />)}
+          </>
+        ) : visible.length === 0 ? (
+          <div className="empty-state">
+            {docs.length === 0 ? 'Još nema objavljenih dokumenata.' : 'Nema dokumenata za odabrani filter.'}
           </div>
-        ))}
-        {visible.length === 0 && (
-          <div className="empty-state">Nema dokumenata za odabrani filter.</div>
+        ) : (
+          visible.map(doc => (
+            <div key={doc.document_id} className="doc-item">
+              <span className="doc-icon">{CATEGORY_ICONS[doc.category] ?? '📁'}</span>
+              <div className="doc-info">
+                <span className="doc-title">{doc.title}</span>
+                <span className="doc-meta">
+                  {formatDate(doc.created_at)}
+                  {doc.file_size ? ` · ${doc.file_size}` : ''}
+                  {doc.file_name ? ` · ${doc.file_name}` : ''}
+                </span>
+              </div>
+              <a
+                href={doc.file_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="download-btn"
+                download
+              >
+                ⬇ Preuzmi
+              </a>
+            </div>
+          ))
         )}
       </div>
     </div>
