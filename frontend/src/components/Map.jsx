@@ -25,18 +25,18 @@ function AQIMap({ stations, onStationClick }) {
         <span className="map-section-hint">Kliknite na postaju za detalje</span>
       </div>
       <MapContainer
-        center={[44.35, 18.05]}
-        zoom={9}
-        minZoom={8}
+        center={[44.35, 18.0]}
+        zoom={10}
+        minZoom={10}
         maxZoom={16}
-        maxBounds={[[43.7, 17.2], [45.1, 18.9]]}
+        maxBounds={[[43.85, 17.4], [44.85, 18.6]]}
         maxBoundsViscosity={1.0}
         className="leaflet-map"
         scrollWheelZoom={true}
       >
         <TileLayer
-          attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {stations.map((station) => {
           const coords = STATION_COORDS[station.id]

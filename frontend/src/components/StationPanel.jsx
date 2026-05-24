@@ -4,11 +4,61 @@ import {
   CartesianGrid, Tooltip, ReferenceArea,
   PieChart, Pie, Cell, Legend,
 } from 'recharts'
-import { getAQIInfo } from '../utils/eaqi.js'
+import { getAQIInfo, calculateEAQI } from '../utils/eaqi.js'
 import { api } from '../api.js'
 import { lookupStationInfo, POLLUTANT_TAG_COLORS, ZONE_META } from '../data/stationInfo.js'
 import { LIMITS, NETWORKS } from '../data/stations.js'
 import './StationPanel.css'
+
+// ── Health advisory data per AQI level ───────────────────────────────────────
+
+const HEALTH_ADVISORY = {
+  3: {
+    icon: '⚠',
+    title: 'Umjereno zagađenje zraka',
+    color: '#7a6a00', bg: '#fffde7', border: '#e0d000',
+    tips: [
+      'Osjetljive grupe (djeca, stariji, astmatičari) trebaju ograničiti boravak na otvorenom.',
+      'Razmislite o nošenju zaštitne maske pri dužem boravku vani.',
+      'Pratite simptome disanja i po potrebi konsultujte ljekara.',
+    ],
+  },
+  4: {
+    icon: '⚠',
+    title: 'Loš kvalitet zraka — preporučuju se zaštitne mjere',
+    color: '#8b0000', bg: '#fff0f0', border: '#ff5050',
+    tips: [
+      'Nosite zaštitnu masku (FFP2 ili N95) na otvorenom.',
+      'Ograničite boravak na otvorenom — samo nužni izlasci.',
+      'Djeca, stariji i trudnice trebaju ostati u zatvorenom prostoru.',
+      'Zatvorite prozore i vrata kako biste smanjili ulazak zagađenog zraka.',
+    ],
+  },
+  5: {
+    icon: '🚨',
+    title: 'Jako loš kvalitet zraka — ostanite u zatvorenom',
+    color: '#6a0020', bg: '#fff0f4', border: '#960032',
+    tips: [
+      'Ostanite u zatvorenom prostoru s zatvorenim prozorima i vratima.',
+      'Ako morate izaći, nosite FFP2 ili N95 masku.',
+      'Djeca ne smiju biti na otvorenom.',
+      'Izbjegavajte svaku fizičku aktivnost vani.',
+      'Upalite pročišćivač zraka ako ga imate.',
+    ],
+  },
+  6: {
+    icon: '🚨',
+    title: 'Hitno upozorenje — izuzetno loš kvalitet zraka',
+    color: '#4a0060', bg: '#f5e6ff', border: '#7d2181',
+    tips: [
+      'OSTANITE KOD KUĆE — izbjegavajte svaki boravak na otvorenom.',
+      'Zatvorite sve prozore, vrata i ventilacijske otvore.',
+      'U slučaju nužde nosite FFP2 ili N95 masku.',
+      'Pratite simptome: otežano disanje, bol u grudima, kašalj.',
+      'U hitnom slučaju nazovite hitnu pomoć (124).',
+    ],
+  },
+}
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -100,6 +150,26 @@ function PollutantCard({ col, val }) {
           />
         </div>
       )}
+    </div>
+  )
+}
+
+// ── Health advisory banner ────────────────────────────────────────────────────
+
+function HealthAdvisory({ level }) {
+  const adv = HEALTH_ADVISORY[level]
+  if (!adv) return null
+  return (
+    <div className="sp-advisory" style={{ background: adv.bg, borderColor: adv.border }}>
+      <div className="sp-advisory-header">
+        <span className="sp-advisory-icon">{adv.icon}</span>
+        <strong className="sp-advisory-title" style={{ color: adv.color }}>{adv.title}</strong>
+      </div>
+      <ul className="sp-advisory-tips">
+        {adv.tips.map((tip, i) => (
+          <li key={i} style={{ color: adv.color }}>{tip}</li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -355,6 +425,9 @@ function StationPanel({ station, onClose, hours }) {
 
         {/* ── Scrollable body ── */}
         <div className="sp-body">
+
+            {/* Health advisory — shown only when AQI >= 3 */}
+          <HealthAdvisory level={calculateEAQI(station)} />
 
           {/* Section 2: Pollutant readings */}
           <div className="sp-readings-section">

@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const supabase   = require('../db');
 
 // SMTP transport configured via environment variables.
 // Required .env entries: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, NOTIFY_EMAIL
@@ -45,6 +46,30 @@ async function sendAlertEmail(alert) {
     console.log('[Email] Alert notification sent to', process.env.NOTIFY_EMAIL);
   } catch (err) {
     console.error('[Email] Failed to send alert notification:', err.message);
+  }
+
+  // Notify subscribers whose filters match this alert
+  try {
+    const { data: subs } = await supabase
+      .from('alert_subscriptions')
+      .select('email, station_name, min_level');
+
+    const LEVEL_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+    const alertOrder  = LEVEL_ORDER[alert.alert_level] ?? 99;
+
+    for (const sub of (subs || [])) {
+      if (sub.station_name && sub.station_name !== alert.station_name) continue;
+      if (sub.min_level && alertOrder > (LEVEL_ORDER[sub.min_level] ?? 99)) continue;
+
+      await transporter.sendMail({
+        from: process.env.SMTP_USER,
+        to:   sub.email,
+        subject,
+        text: body
+      }).catch(e => console.error('[Email] Subscriber send error:', e.message));
+    }
+  } catch (err) {
+    console.error('[Email] Subscriber query error:', err.message);
   }
 }
 
