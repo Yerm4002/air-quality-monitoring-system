@@ -1,19 +1,4 @@
-// Unit tests for pure helper functions extracted from statisticsService
-// DB-dependent functions (calculateDailyStats, calculateMonthlyStats) are tested via integration tests
-
-// Replicate the pure helpers here since they are not exported separately
-function average(arr) {
-  return Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100;
-}
-
-function deduplicatePairs(rows) {
-  const unique = new Map();
-  for (const row of rows) {
-    const key = `${row.station_id}_${row.pollutant_id}`;
-    if (!unique.has(key)) unique.set(key, row);
-  }
-  return [...unique.values()];
-}
+const { average, deduplicatePairs } = require('../../src/services/statisticsService');
 
 describe('Statistics - average()', () => {
   test('calculates average of simple array', () => {
