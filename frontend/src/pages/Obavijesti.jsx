@@ -107,16 +107,11 @@ function Obavijesti() {
     )
   }
 
-  const today         = new Date().toDateString()
-  const criticalCount = alerts.filter(a => a.alert_level === 'critical' && !a.is_resolved).length
-  const highCount     = alerts.filter(a => a.alert_level === 'high'     && !a.is_resolved).length
-  const activeCount   = alerts.filter(a => !a.is_resolved).length
-  const resolvedToday = alerts.filter(a => a.is_resolved && new Date(a.created_at).toDateString() === today).length
-
   const grouped = groupByDate(visible)
 
-  // Worst active alert level among currently visible alerts
-  const activeVisible = visible.filter(a => !a.is_resolved)
+  // Advisory shown only when user explicitly picks a station or a high/critical level
+  const advisoryTriggered = filterStation !== 'all' || filterLevel === 'high' || filterLevel === 'critical'
+  const activeVisible = advisoryTriggered ? visible.filter(a => !a.is_resolved) : []
   const worstStationLevel = activeVisible.find(a => a.alert_level === 'critical') ? 'critical'
     : activeVisible.find(a => a.alert_level === 'high') ? 'high'
     : null
@@ -148,27 +143,6 @@ function Obavijesti() {
           Prekoračenja graničnih vrijednosti, prekidi rada postaja i statusne obavijesti.
         </p>
       </div>
-
-      {!loading && !error && (
-        <div className="alerts-stats">
-          <div className="stat-pill stat-pill--critical">
-            <span className="stat-pill-val">{criticalCount}</span>
-            <span className="stat-pill-lbl">Kritičnih</span>
-          </div>
-          <div className="stat-pill stat-pill--high">
-            <span className="stat-pill-val">{highCount}</span>
-            <span className="stat-pill-lbl">Visokih</span>
-          </div>
-          <div className="stat-pill stat-pill--active">
-            <span className="stat-pill-val">{activeCount}</span>
-            <span className="stat-pill-lbl">Aktivnih ukupno</span>
-          </div>
-          <div className="stat-pill stat-pill--resolved">
-            <span className="stat-pill-val">{resolvedToday}</span>
-            <span className="stat-pill-lbl">Riješenih danas</span>
-          </div>
-        </div>
-      )}
 
       <div className="controls-bar">
         <div className="control-group">
@@ -282,7 +256,7 @@ function Obavijesti() {
               <div>
                 <div className="filter-advisory-title" style={{ color: adv.color }}>{adv.title}</div>
                 <div className="filter-advisory-station" style={{ color: adv.color }}>
-                  Postaja: <strong>{filterStation}</strong>
+                  Postaja: <strong>{filterStation === 'all' ? 'Sve postaje' : filterStation}</strong>
                 </div>
               </div>
             </div>

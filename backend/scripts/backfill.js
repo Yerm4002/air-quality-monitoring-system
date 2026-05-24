@@ -1,10 +1,10 @@
 /**
- * Backfill script — generates realistic historical daily + monthly statistics.
+ * Backfill script — generates realistic historical data.
  *
  * Run from the backend/ directory:
- *   node scripts/backfill.js
- *   node scripts/backfill.js --days 365
- *   node scripts/backfill.js --days 90 --dry-run
+ *   node scripts/backfill.js              (365 days daily/monthly + 7 days hourly)
+ *   node scripts/backfill.js --days 90    (90 days daily/monthly + 7 days hourly)
+ *   node scripts/backfill.js --dry-run
  */
 
 require('dotenv').config();
@@ -127,6 +127,28 @@ function generateDay(stationId, profile, pollutantName, limit, date, dayIndex) {
   };
 }
 
+// ── Intraday hourly multipliers (index = hour 0-23) ──────────────────────────
+// Reflects traffic + heating cycles typical for ZDK urban/industrial areas
+const HOURLY_PM = [
+  0.70, 0.65, 0.62, 0.60, 0.62, 0.75,  // 00-05 night/early
+  1.10, 1.40, 1.35, 1.15, 1.05, 1.00,  // 06-11 morning rush → daytime
+  0.95, 0.95, 1.00, 1.10, 1.30, 1.35,  // 12-17 afternoon → evening rush
+  1.20, 1.05, 0.95, 0.88, 0.80, 0.74,  // 18-23 evening wind-down
+]
+// O3 peaks midday (photochemical), opposite pattern
+const HOURLY_O3 = [
+  0.55, 0.50, 0.48, 0.47, 0.50, 0.60,
+  0.72, 0.85, 1.00, 1.15, 1.28, 1.38,
+  1.42, 1.40, 1.35, 1.20, 1.05, 0.90,
+  0.78, 0.68, 0.62, 0.58, 0.56, 0.55,
+]
+const HOURLY_MAP = { 'O3': HOURLY_O3 }
+const HOURLY_DEFAULT = HOURLY_PM
+
+function hourlyFactor(pollutantName, hour) {
+  return (HOURLY_MAP[pollutantName] ?? HOURLY_DEFAULT)[hour]
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 async function main() {
   console.log(`\n🔧 Backfill — ${DAYS} dana historije${DRY ? ' (DRY RUN)' : ''}\n`);
@@ -234,6 +256,58 @@ async function main() {
     else process.stdout.write(`\r  ${Math.min(i + BATCH, monthlyRows.length)}/${monthlyRows.length}`);
   }
   console.log('\n✓ monthly_statistics upisane.');
+
+  // 7. Generate hourly measurements for the last 7 days (for satni chart)
+  console.log('Generiram hourly measurements (7 dana)...');
+  const HOURLY_DAYS = 7;
+  const measurementRows = [];
+  const nowH = new Date();
+  nowH.setMinutes(0, 0, 0);
+
+  for (const station of stations) {
+    const profile = stationProfile(station.station_name);
+
+    for (const poll of pollutants) {
+      const limit   = parseFloat(poll.limit_value) || 50;
+      const baseVal = BASE[profile]?.[poll.name] ?? 30;
+      const month   = nowH.getMonth();
+      const seas    = (SEASONAL_MAP[poll.name] ?? SEASONAL_PM)[month];
+
+      for (let h = HOURLY_DAYS * 24 - 1; h >= 0; h--) {
+        const ts = new Date(nowH.getTime() - h * 3600000);
+        const hour = ts.getHours();
+        const dow  = ts.getDay();
+
+        const weekendFactor = (dow === 0 || dow === 6)
+          ? (poll.name === 'O3' ? 1.0 : 0.82) : 1.0;
+
+        const hourFactor = hourlyFactor(poll.name, hour);
+        const noise = 0.80 + seededRand(station.station_id * 31 + poll.pollutant_id * 7 + h) * 0.40;
+        const value = Math.max(0.1, baseVal * seas * weekendFactor * hourFactor * noise)
+
+        measurementRows.push({
+          station_id:        station.station_id,
+          pollutant_id:      poll.pollutant_id,
+          value:             parseFloat(value.toFixed(2)),
+          timestamp:         ts.toISOString(),
+          validation_status: 'pending',
+          source:            'fhmz',
+        });
+      }
+    }
+  }
+
+  console.log(`Generirano ${measurementRows.length} satnih mjerenja.`);
+
+  for (let i = 0; i < measurementRows.length; i += BATCH) {
+    const slice = measurementRows.slice(i, i + BATCH);
+    const { error } = await supabase
+      .from('measurements')
+      .insert(slice);
+    if (error) { console.error(`Greška u batch ${i / BATCH + 1}:`, error.message); }
+    else process.stdout.write(`\r  ${Math.min(i + BATCH, measurementRows.length)}/${measurementRows.length}`);
+  }
+  console.log('\n✓ Hourly measurements upisane.');
   console.log('\n✅ Backfill završen!\n');
 }
 

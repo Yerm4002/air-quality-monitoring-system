@@ -38,7 +38,7 @@ function mapStations(rawStations, readings) {
       status: s.status,
       networkId: null,
       updated: latest
-        ? new Date(latest).toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' })
+        ? new Date(latest.endsWith('Z') ? latest : latest + 'Z').toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' })
         : '—',
       ...pollutants,
     }
@@ -104,7 +104,6 @@ function Home() {
             {TIME_RANGES.map((t) => <option key={t.hours} value={t.hours}>{t.label}</option>)}
           </select>
         </div>
-        <button className="export-btn">Export u Excel</button>
       </div>
 
       {loading && <p className="loading-msg">Učitavanje podataka…</p>}

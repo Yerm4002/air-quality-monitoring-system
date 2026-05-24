@@ -24,8 +24,8 @@
 
 /* ── Modal box ── */
 .sp-modal {
-  width: min(860px, 92vw);
-  max-height: 85vh;
+  width: min(980px, 94vw);
+  max-height: 90vh;
   background: white;
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -297,22 +297,21 @@
 
 /* ── Tab content ── */
 .sp-tab-content {
-  padding: 22px 24px;
-  flex: 1;
+  padding: 24px 32px;
 }
 
 /* ── Info tab — two columns ── */
 .sp-info-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: 36px;
   align-items: start;
 }
 
 .sp-info-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .sp-info-col-title {
@@ -425,9 +424,9 @@
 }
 
 .info-desc {
-  font-size: 0.83rem;
+  font-size: 0.9rem;
   color: #3a4a5a;
-  line-height: 1.6;
+  line-height: 1.65;
   margin: 0;
 }
 

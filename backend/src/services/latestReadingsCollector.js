@@ -16,7 +16,12 @@ function getAlertLevel(value, limit) {
 
 // Reads latest_readings.csv and batch inserts all rows into measurements table
 async function collectLatestReadings() {
-  const timestamp = new Date().toISOString();
+  // Round to the nearest 5-minute boundary so re-runs within the same window
+  // produce the same timestamp and don't create duplicate rows in the satni view.
+  const now = new Date();
+  now.setSeconds(0, 0);
+  now.setMinutes(Math.floor(now.getMinutes() / 5) * 5);
+  const timestamp = now.toISOString();
   console.log(`[Collector] Starting run at ${timestamp}`);
 
   let rowsInserted = 0;
@@ -136,12 +141,12 @@ async function startLatestReadingsCollector() {
     console.error('[Collector] Greška pri pokretanju:', err.message);
   }
 
-  // Run every hour at :00
-  cron.schedule('0 * * * *', () => {
+  // Run every 5 minutes
+  cron.schedule('*/5 * * * *', () => {
     collectLatestReadings().catch(err => console.error('[Collector] Greška:', err.message));
   });
 
-  console.log('[Collector] Pokrenut, radi svaki sat.');
+  console.log('[Collector] Pokrenut, radi svake 5 minuta.');
 }
 
 module.exports = startLatestReadingsCollector;

@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node -e \"require\\('multer'\\); console.log\\('ok'\\)\")"
+      "Bash(node -e \"require\\('multer'\\); console.log\\('ok'\\)\")",
+      "Bash(node scripts/backfill.js --days 365)"
     ]
   }
 }

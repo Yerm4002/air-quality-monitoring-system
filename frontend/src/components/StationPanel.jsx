@@ -119,10 +119,10 @@ function transformMeasurements(measurements) {
   const sorted = Object.values(map).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
   const step = Math.max(1, Math.floor(sorted.length / 8))
   return sorted.map((point, i) => {
-    const date = new Date(point.timestamp)
+    const date = new Date(point.timestamp.endsWith('Z') ? point.timestamp : point.timestamp + 'Z')
     const dateLabel = date.toLocaleDateString('bs-BA', { day: 'numeric', month: 'numeric' })
     const timeLabel = date.toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' })
-    return { ...point, time: i % step === 0 ? dateLabel : '', fullTime: `${dateLabel} ${timeLabel}` }
+    return { ...point, time: i % step === 0 ? timeLabel : '', fullTime: `${dateLabel} ${timeLabel}` }
   })
 }
 
@@ -370,7 +370,7 @@ function MjerenjaTab({ station, hours, chartData, chartLoading }) {
 
 // ── Main component ───────────────────────────────────────────────────────────
 
-function StationPanel({ station, onClose, hours }) {
+function StationPanel({ station, onClose, hours, hideInfo }) {
   const [activeTab, setActiveTab]       = useState('mjerenja')
   const [chartData, setChartData]       = useState([])
   const [chartLoading, setChartLoading] = useState(true)
@@ -426,27 +426,19 @@ function StationPanel({ station, onClose, hours }) {
         {/* ── Scrollable body ── */}
         <div className="sp-body">
 
-            {/* Health advisory — shown only when AQI >= 3 */}
+          {/* Health advisory — shown only when AQI >= 3 */}
           <HealthAdvisory level={calculateEAQI(station)} />
-
-          {/* Section 2: Pollutant readings */}
-          <div className="sp-readings-section">
-            <p className="sp-section-label">Trenutne vrijednosti</p>
-            <div className="sp-readings-grid">
-              {POLL_COLS.map(col => (
-                <PollutantCard key={col.key} col={col} val={station[col.key] ?? null} />
-              ))}
-            </div>
-          </div>
 
           {/* Tab bar */}
           <div className="sp-tabs">
-            <button
-              className={`sp-tab${activeTab === 'info' ? ' sp-tab--active' : ''}`}
-              onClick={() => setActiveTab('info')}
-            >
-              Info
-            </button>
+            {!hideInfo && (
+              <button
+                className={`sp-tab${activeTab === 'info' ? ' sp-tab--active' : ''}`}
+                onClick={() => setActiveTab('info')}
+              >
+                Info
+              </button>
+            )}
             <button
               className={`sp-tab${activeTab === 'mjerenja' ? ' sp-tab--active' : ''}`}
               onClick={() => setActiveTab('mjerenja')}
@@ -455,7 +447,19 @@ function StationPanel({ station, onClose, hours }) {
             </button>
           </div>
 
-          {/* Section 3: Tab content */}
+          {/* Current pollutant readings — visible only on Mjerenja tab */}
+          {activeTab === 'mjerenja' && (
+            <div className="sp-readings-section">
+              <p className="sp-section-label">Trenutne vrijednosti</p>
+              <div className="sp-readings-grid">
+                {POLL_COLS.map(col => (
+                  <PollutantCard key={col.key} col={col} val={station[col.key] ?? null} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tab content */}
           <div className="sp-tab-content">
             {activeTab === 'info'
               ? <InfoTab info={stInfo} station={station} />

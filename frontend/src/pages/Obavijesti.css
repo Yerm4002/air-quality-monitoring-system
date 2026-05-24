@@ -1,20 +1,5 @@
 .alert-count { font-size: 0.85rem; color: #5a6a7a; margin-left: auto; }
 
-/* Stats summary */
-.alerts-stats { display: flex; gap: 12px; flex-wrap: wrap; }
-
-.stat-pill {
-  display: flex; flex-direction: column; align-items: center;
-  padding: 14px 22px; border-radius: 6px; border: 1px solid;
-  min-width: 110px; background: white; flex: 1;
-}
-.stat-pill-val { font-size: 1.7rem; font-weight: 700; line-height: 1; }
-.stat-pill-lbl { font-size: 0.7rem; font-weight: 600; margin-top: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
-
-.stat-pill--critical { border-color: #d4a0e0; color: #7d2181; background: #f9f0ff; }
-.stat-pill--high     { border-color: #f5a8c0; color: #960032; background: #fff0f4; }
-.stat-pill--active   { border-color: #f5c842; color: #8a6200; background: #fffbea; }
-.stat-pill--resolved { border-color: #a0d4b0; color: #1e7a40; background: #f0faf4; }
 
 /* Subscription toggle button */
 .subscribe-toggle-btn {
