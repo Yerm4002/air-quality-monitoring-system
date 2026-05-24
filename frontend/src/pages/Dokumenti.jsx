@@ -2,6 +2,12 @@ import { useState, useEffect } from 'react'
 import { api } from '../api.js'
 import './Page.css'
 import './Dokumenti.css'
+import imgDokument     from '../assets/docuemnt.png'
+import imgPlan         from '../assets/plan.png'
+import imgStudy        from '../assets/study.png'
+import imgCalibration  from '../assets/Calibration.png'
+import imgMethodology  from '../assets/methodology.png'
+import imgLaw          from '../assets/law.png'
 
 const CATEGORIES = [
   { key: 'all',          label: 'Svi dokumenti'            },
@@ -15,13 +21,13 @@ const CATEGORIES = [
 ]
 
 const CATEGORY_ICONS = {
-  izvjestaji:   '📄',
-  planovi:      '📋',
-  studije:      '🔬',
-  kalibracija:  '⚙️',
-  metodologija: '📐',
-  propisi:      '⚖️',
-  ostalo:       '📁',
+  izvjestaji:   imgDokument,
+  planovi:      imgPlan,
+  studije:      imgStudy,
+  kalibracija:  imgCalibration,
+  metodologija: imgMethodology,
+  propisi:      imgLaw,
+  ostalo:       imgDokument,
 }
 
 function formatDate(iso) {
@@ -92,7 +98,7 @@ function Dokumenti() {
         ) : (
           visible.map(doc => (
             <div key={doc.document_id} className="doc-item">
-              <span className="doc-icon">{CATEGORY_ICONS[doc.category] ?? '📁'}</span>
+              <img className="doc-icon" src={CATEGORY_ICONS[doc.category] ?? imgDokument} alt="" />
               <div className="doc-info">
                 <span className="doc-title">{doc.title}</span>
                 <span className="doc-meta">
