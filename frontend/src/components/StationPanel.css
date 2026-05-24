@@ -152,21 +152,18 @@
 
 /* ── Health advisory ── */
 .sp-advisory {
-  margin: 0;
-  padding: 12px 20px;
-  border-top: 3px solid;
-  border-bottom: 1px solid;
-}
-
-.sp-advisory-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 20px;
+  background: white;
+  border-top: 3px solid;
+  border-bottom: 1px solid #e8e8e8;
 }
 
-.sp-advisory-icon  { font-size: 1.1rem; flex-shrink: 0; }
-.sp-advisory-title { font-size: 0.88rem; font-weight: 700; }
+.sp-advisory-icon  { font-size: 1rem; flex-shrink: 0; }
+.sp-advisory-title { font-size: 0.85rem; font-weight: 600; line-height: 1.4; }
 
 .sp-advisory-tips {
   margin: 0;
@@ -201,14 +198,14 @@
 
 .sp-readings-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
 }
 
 .sp-poll-card {
   border: 1px solid var(--sp-border);
-  border-radius: 12px;
-  padding: 14px 16px 10px;
+  border-radius: 10px;
+  padding: 10px 10px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -225,20 +222,20 @@
 }
 
 .sp-poll-name {
-  font-size: var(--sp-label-size);
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #8a9aaa;
   align-self: flex-start;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .sp-poll-value {
-  font-size: 2rem;
+  font-size: 1.3rem;
   font-weight: 700;
   line-height: 1.1;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .sp-poll-warn {
@@ -246,9 +243,9 @@
 }
 
 .sp-poll-unit {
-  font-size: 0.68rem;
+  font-size: 0.6rem;
   color: #b0bec8;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .sp-poll-bar {

@@ -361,18 +361,18 @@ router.get('/export', async (req, res) => {
   }
 });
 
-// POST /api/public/subscribe — subscribe an email to alert notifications
+// POST /api/public/subscribe — subscribe an email to alert notifications by region
 // Required table in Supabase:
 //   CREATE TABLE alert_subscriptions (
 //     id SERIAL PRIMARY KEY,
 //     email TEXT NOT NULL,
-//     station_name TEXT,
+//     region TEXT,
 //     min_level TEXT,
 //     created_at TIMESTAMPTZ DEFAULT NOW(),
-//     UNIQUE(email, station_name, min_level)
+//     UNIQUE(email, region, min_level)
 //   );
 router.post('/subscribe', async (req, res) => {
-  const { email, station_name, min_level } = req.body;
+  const { email, region, min_level } = req.body;
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Neispravan email.' });
@@ -382,8 +382,8 @@ router.post('/subscribe', async (req, res) => {
     const { error } = await supabase
       .from('alert_subscriptions')
       .upsert(
-        { email, station_name: station_name || null, min_level: min_level || null },
-        { onConflict: 'email,station_name,min_level', ignoreDuplicates: true }
+        { email, region: region || null, min_level: min_level || null },
+        { onConflict: 'email,region,min_level', ignoreDuplicates: true }
       );
 
     if (error) throw error;

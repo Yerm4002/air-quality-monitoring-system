@@ -160,16 +160,11 @@ function HealthAdvisory({ level }) {
   const adv = HEALTH_ADVISORY[level]
   if (!adv) return null
   return (
-    <div className="sp-advisory" style={{ background: adv.bg, borderColor: adv.border }}>
-      <div className="sp-advisory-header">
-        <span className="sp-advisory-icon">{adv.icon}</span>
-        <strong className="sp-advisory-title" style={{ color: adv.color }}>{adv.title}</strong>
-      </div>
-      <ul className="sp-advisory-tips">
-        {adv.tips.map((tip, i) => (
-          <li key={i} style={{ color: adv.color }}>{tip}</li>
-        ))}
-      </ul>
+    <div className="sp-advisory" style={{ borderColor: adv.border }}>
+      <span className="sp-advisory-icon">{adv.icon}</span>
+      <span className="sp-advisory-title" style={{ color: adv.color }}>
+        {adv.title} — {adv.tips[0]}
+      </span>
     </div>
   )
 }

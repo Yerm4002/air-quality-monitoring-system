@@ -34,10 +34,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  background: white;
-  border: 1px solid #d4dce8;
-  padding: 12px 18px;
-  border-radius: 4px;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
 }
 
 .legend-label {
@@ -63,10 +62,9 @@
   justify-content: center;
   gap: 16px;
   flex-wrap: wrap;
-  background: #eef2f7;
+  background: transparent;
   border: none;
-  padding: 20px 24px;
-  border-radius: 10px;
+  padding: 8px 0;
 }
 
 .control-group {
@@ -76,14 +74,13 @@
 }
 
 .control-group--divider {
-  border-left: 1px solid #e0e8f0;
   padding-left: 12px;
 }
 
 .control-group label {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #7a8fa6;
+  color: #17376e;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -91,18 +88,17 @@
 
 .control-group select {
   padding: 10px 38px 10px 16px;
-  border: 1.5px solid #d0dcea;
+  border: 1.5px solid #c8d6e8;
   border-radius: 8px;
-  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6a7a' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background: #eef2f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2317376e' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
   font-size: 0.95rem;
-  color: #1a2e44;
+  color: #17376e;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
-  min-width: 0;
-  max-width: 140px;
+  min-width: 140px;
 }
 
 .control-group select:focus {

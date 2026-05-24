@@ -48,17 +48,29 @@ async function sendAlertEmail(alert) {
     console.error('[Email] Failed to send alert notification:', err.message);
   }
 
-  // Notify subscribers whose filters match this alert
+  // Notify subscribers whose region matches the alert's station city
   try {
+    // Look up the station's region (city) if we only have station_id
+    let stationRegion = alert.station_region || null;
+    if (!stationRegion && alert.station_id) {
+      const { data: st } = await supabase
+        .from('stations')
+        .select('city')
+        .eq('station_id', alert.station_id)
+        .single();
+      stationRegion = st?.city || null;
+    }
+
     const { data: subs } = await supabase
       .from('alert_subscriptions')
-      .select('email, station_name, min_level');
+      .select('email, region, min_level');
 
     const LEVEL_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
     const alertOrder  = LEVEL_ORDER[alert.alert_level] ?? 99;
 
     for (const sub of (subs || [])) {
-      if (sub.station_name && sub.station_name !== alert.station_name) continue;
+      // null region = sve regije, inače mora matchovati
+      if (sub.region && sub.region !== stationRegion) continue;
       if (sub.min_level && alertOrder > (LEVEL_ORDER[sub.min_level] ?? 99)) continue;
 
       await transporter.sendMail({

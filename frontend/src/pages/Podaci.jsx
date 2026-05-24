@@ -410,14 +410,16 @@ function Podaci() {
 
     let req
     if (dataType === 'hourly') {
-      req = api.get(`/api/public/measurements/${stationId}`)
+      req = api.get(`/api/public/measurements/${stationId}?hours=12`)
         .then(data => data.measurements
           .filter(m => m.pollutants?.name === pollutant.apiName)
           .map(m => ({
-            label:   new Date(m.timestamp).toLocaleString('bs-BA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+            label:   new Date(m.timestamp.endsWith('Z') ? m.timestamp : m.timestamp + 'Z')
+                       .toLocaleString('bs-BA', { hour: '2-digit', minute: '2-digit' }),
             value:   parseFloat(parseFloat(m.value).toFixed(2)),
             exceeds: parseFloat(m.value) > pollutant.limit,
           }))
+          .reverse()
         )
     } else if (dataType === 'daily') {
       req = api.get(`/api/public/statistics/daily?station_id=${stationId}&pollutant_name=${pollutant.apiName}`)

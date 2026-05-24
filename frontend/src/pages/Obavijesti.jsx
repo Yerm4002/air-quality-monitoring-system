@@ -68,10 +68,12 @@ function Obavijesti() {
 
   const [showSubForm, setShowSubForm] = useState(false)
   const [subEmail,    setSubEmail]    = useState('')
-  const [subStation,  setSubStation]  = useState('all')
+  const [subRegion,   setSubRegion]   = useState('all')
   const [subLevel,    setSubLevel]    = useState('all')
   const [subLoading,  setSubLoading]  = useState(false)
   const [subMsg,      setSubMsg]      = useState(null)
+
+  const REGIONS = ['Zenica', 'Kakanj', 'Visoko', 'Maglaj', 'Tešanj', 'Zavidovići', 'Žepče', 'Doboj']
 
   useEffect(() => {
     Promise.all([
@@ -122,9 +124,9 @@ function Obavijesti() {
     setSubMsg(null)
     try {
       await api.post('/api/public/subscribe', {
-        email:        subEmail,
-        station_name: subStation === 'all' ? null : subStation,
-        min_level:    subLevel   === 'all' ? null : subLevel,
+        email:     subEmail,
+        region:    subRegion === 'all' ? null : subRegion,
+        min_level: subLevel  === 'all' ? null : subLevel,
       })
       setSubMsg({ ok: true, text: 'Uspješno ste se pretplatili na obavijesti!' })
       setSubEmail('')
@@ -219,11 +221,11 @@ function Obavijesti() {
               />
             </div>
             <div className="control-group">
-              <label>Postaja:</label>
-              <select value={subStation} onChange={e => setSubStation(e.target.value)}>
-                <option value="all">Sve postaje</option>
-                {stations.map(s => (
-                  <option key={s.station_id} value={s.station_name}>{s.station_name}</option>
+              <label>Regija:</label>
+              <select value={subRegion} onChange={e => setSubRegion(e.target.value)}>
+                <option value="all">Cijeli kanton</option>
+                {REGIONS.map(r => (
+                  <option key={r} value={r}>{r}</option>
                 ))}
               </select>
             </div>
@@ -231,6 +233,7 @@ function Obavijesti() {
               <label>Min. nivo:</label>
               <select value={subLevel} onChange={e => setSubLevel(e.target.value)}>
                 <option value="all">Svi nivoi</option>
+                <option value="medium">Srednje i više</option>
                 <option value="high">Visoko i kritično</option>
                 <option value="critical">Samo kritično</option>
               </select>
