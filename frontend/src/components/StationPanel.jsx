@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
-  CartesianGrid, Tooltip, ReferenceArea,
+  CartesianGrid, Tooltip, ReferenceLine,
   PieChart, Pie, Cell, Legend,
 } from 'recharts'
 import { getAQIInfo, calculateEAQI } from '../utils/eaqi.js'
@@ -13,48 +13,55 @@ import './StationPanel.css'
 // ── Health advisory data per AQI level ───────────────────────────────────────
 
 const HEALTH_ADVISORY = {
+  2: {
+    icon: '⚠',
+    title: 'Umjereno zagađen zrak',
+    color: '#7a6000', bg: '#fffde7', border: '#cccc00',
+    tips: [
+      'Vrlo osjetljive osobe mogu imati blage smetnje pri boravku na otvorenom.',
+      'Astmatičari i alergičari trebaju imati lijek pri ruci.',
+    ],
+  },
   3: {
     icon: '⚠',
-    title: 'Umjereno zagađenje zraka',
-    color: '#7a6a00', bg: '#fffde7', border: '#e0d000',
+    title: 'Nezdrav za osjetljive grupe',
+    color: '#8b4000', bg: '#fff3e0', border: '#ff7e00',
     tips: [
-      'Osjetljive grupe (djeca, stariji, astmatičari) trebaju ograničiti boravak na otvorenom.',
-      'Razmislite o nošenju zaštitne maske pri dužem boravku vani.',
+      'Stariji, djeca, trudnice i osobe s bolestima srca i pluća trebaju ograničiti boravak vani.',
+      'Osjetljive grupe trebaju izbjegavati naporne aktivnosti na otvorenom.',
       'Pratite simptome disanja i po potrebi konsultujte ljekara.',
     ],
   },
   4: {
     icon: '⚠',
-    title: 'Loš kvalitet zraka — preporučuju se zaštitne mjere',
-    color: '#8b0000', bg: '#fff0f0', border: '#ff5050',
+    title: 'Nezdrav zrak — preporučuju se zaštitne mjere',
+    color: '#8b0000', bg: '#fff0f0', border: '#ff0000',
     tips: [
-      'Nosite zaštitnu masku (FFP2 ili N95) na otvorenom.',
+      'Moguća pojava zdravstvenih tegoba kod cjelokupne populacije.',
       'Ograničite boravak na otvorenom — samo nužni izlasci.',
       'Djeca, stariji i trudnice trebaju ostati u zatvorenom prostoru.',
-      'Zatvorite prozore i vrata kako biste smanjili ulazak zagađenog zraka.',
+      'Zatvorite prozore kako biste smanjili ulazak zagađenog zraka.',
     ],
   },
   5: {
     icon: '🚨',
-    title: 'Jako loš kvalitet zraka — ostanite u zatvorenom',
-    color: '#6a0020', bg: '#fff0f4', border: '#960032',
+    title: 'Vrlo nezdrav zrak — ozbiljna upozorenja',
+    color: '#5c1a6b', bg: '#f5e6ff', border: '#8f3f97',
     tips: [
+      'Ozbiljna upozorenja za cjelokupnu javnost.',
       'Ostanite u zatvorenom prostoru s zatvorenim prozorima i vratima.',
       'Ako morate izaći, nosite FFP2 ili N95 masku.',
-      'Djeca ne smiju biti na otvorenom.',
       'Izbjegavajte svaku fizičku aktivnost vani.',
-      'Upalite pročišćivač zraka ako ga imate.',
     ],
   },
   6: {
     icon: '🚨',
-    title: 'Hitno upozorenje — izuzetno loš kvalitet zraka',
-    color: '#4a0060', bg: '#f5e6ff', border: '#7d2181',
+    title: 'Opasno — vanredno zdravstveno stanje',
+    color: '#4a0010', bg: '#fff0f2', border: '#7e0023',
     tips: [
+      'Ozbiljan rizik od vanrednih zdravstvenih stanja za sve građane.',
       'OSTANITE KOD KUĆE — izbjegavajte svaki boravak na otvorenom.',
       'Zatvorite sve prozore, vrata i ventilacijske otvore.',
-      'U slučaju nužde nosite FFP2 ili N95 masku.',
-      'Pratite simptome: otežano disanje, bol u grudima, kašalj.',
       'U hitnom slučaju nazovite hitnu pomoć (124).',
     ],
   },
@@ -78,12 +85,11 @@ const POLL_COLS = [
   { key: 'co',   label: 'CO',    unit: 'mg/m³'  },
 ]
 
-const AQI_BANDS = [
-  { y1: 0,   y2: 25,  fill: '#50f0e6' },
-  { y1: 25,  y2: 50,  fill: '#50ccaa' },
-  { y1: 50,  y2: 100, fill: '#f0e641' },
-  { y1: 100, y2: 150, fill: '#ff5050' },
-  { y1: 150, y2: 300, fill: '#960032' },
+// GV reference lines per polutantu (satne GV, BiH Pravilnik FBiH 1/12)
+const GV_LINES = [
+  { key: 'o3',  value: 120, label: 'GV O₃',  stroke: POLLUTANT_COLORS.o3  },
+  { key: 'no2', value: 200, label: 'GV NO₂', stroke: POLLUTANT_COLORS.no2 },
+  { key: 'so2', value: 350, label: 'GV SO₂', stroke: POLLUTANT_COLORS.so2 },
 ]
 
 const PIE_DATA_KEYS = [
@@ -327,8 +333,9 @@ function MjerenjaTab({ station, hours, chartData, chartLoading }) {
             <CustomLegend />
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={chartData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
-                {AQI_BANDS.map(band => (
-                  <ReferenceArea key={band.y1} y1={band.y1} y2={band.y2} fill={band.fill} fillOpacity={0.35} strokeOpacity={0} />
+                {GV_LINES.map(gv => (
+                  <ReferenceLine key={gv.key} y={gv.value} stroke={gv.stroke} strokeDasharray="5 3" strokeOpacity={0.6}
+                    label={{ value: gv.label, position: 'insideTopRight', fontSize: 9, fill: gv.stroke, opacity: 0.8 }} />
                 ))}
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.08)" vertical={false} />
                 <XAxis dataKey="time" tick={{ fontSize: 10 }} interval={0} />
@@ -408,7 +415,7 @@ function StationPanel({ station, onClose, hours, hideInfo }) {
           </div>
           <div className="sp-header-right">
             <span className="sp-aqi-large" style={{ background: aqi.color, color: aqi.textColor }}>
-              {aqi.label}
+              {aqi.aqi != null ? `${aqi.aqi} — ` : ''}{aqi.label}
             </span>
             <div className="sp-status">
               <span className="sp-status-dot" style={{ background: status.color }} />

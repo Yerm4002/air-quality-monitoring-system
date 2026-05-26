@@ -3,41 +3,42 @@ import { api } from '../api.js'
 import { AQI_INFO } from '../utils/eaqi.js'
 import './AQIHealthAdvisory.css'
 
+// Zdravstveni savjeti po BiH/FBiH AQI kategorijama
 const ADVISORY = {
   1: {
     icon: '✓',
-    title: 'Kvalitet zraka je dobar',
-    summary: 'Nema posebnih zdravstvenih rizika. Uživajte na otvorenom.',
+    title: 'Dobar kvalitet zraka',
+    summary: 'Kvalitet zraka je zadovoljavajući i ne predstavlja rizik po zdravlje.',
     groups: null,
     tips: [],
   },
   2: {
-    icon: '✓',
-    title: 'Kvalitet zraka je prihvatljiv',
-    summary: 'Kvalitet zraka je zadovoljavajući za većinu osoba.',
-    groups: 'Izuzetno osjetljive osobe s teškim respiratornim bolestima.',
+    icon: '⚠',
+    title: 'Umjereno zagađen zrak',
+    summary: 'Prihvatljiv kvalitet, ali vrlo osjetljive osobe mogu imati blage smetnje.',
+    groups: 'Osobe s teškim respiratornim ili kardiovaskularnim bolestima.',
     tips: [
       'Osjetljive osobe mogu razmotriti ograničavanje duge intenzivne aktivnosti vani.',
+      'Astmatičari i alergičari trebaju imati lijek pri ruci.',
     ],
   },
   3: {
     icon: '⚠',
-    title: 'Umjereno zagađenje zraka',
-    summary: 'Osjetljive grupe mogu osjetiti zdravstvene smetnje.',
-    groups: 'Djeca, stariji, trudnice i osobe s bolestima srca ili pluća.',
+    title: 'Nezdrav za osjetljive grupe',
+    summary: 'Osjetljive grupe mogu osjetiti zdravstvene tegobe.',
+    groups: 'Stariji, djeca, trudnice i osobe s bolestima srca ili pluća.',
     tips: [
-      'Osjetljive grupe trebaju ograničiti dugu intenzivnu aktivnost na otvorenom.',
+      'Osjetljive grupe trebaju ograničiti boravak i aktivnost na otvorenom.',
       'Razmislite o nošenju zaštitne maske pri dužem boravku vani.',
       'Pratite simptome — kašalj, otežano disanje — i po potrebi konsultujte ljekara.',
     ],
   },
   4: {
     icon: '⚠',
-    title: 'Loš kvalitet zraka',
-    summary: 'Preporučuju se zaštitne mjere za sve stanovnike.',
+    title: 'Nezdrav zrak',
+    summary: 'Moguća pojava zdravstvenih tegoba kod cjelokupne populacije.',
     groups: 'Svi, posebno djeca, stariji, trudnice i kronični bolesnici.',
     tips: [
-      'Nosite zaštitnu masku (FFP2 ili N95) na otvorenom.',
       'Ograničite boravak na otvorenom — samo nužni izlasci.',
       'Osjetljive grupe trebaju ostati u zatvorenom prostoru.',
       'Zatvorite prozore i vrata kako biste smanjili ulazak zagađenog zraka.',
@@ -46,28 +47,26 @@ const ADVISORY = {
   },
   5: {
     icon: '🚨',
-    title: 'Jako loš kvalitet zraka',
-    summary: 'Preporučuje se ostanak u zatvorenom prostoru.',
+    title: 'Vrlo nezdrav zrak',
+    summary: 'Ozbiljna upozorenja za cjelokupnu javnost.',
     groups: 'Sve osobe — posebno djeca, stariji, trudnice i kronični bolesnici.',
     tips: [
       'Ostanite u zatvorenom prostoru s zatvorenim prozorima i vratima.',
       'Ako morate izaći, nosite FFP2 ili N95 masku.',
       'Djeca ne smiju biti na otvorenom.',
       'Izbjegavajte svaku fizičku aktivnost vani.',
-      'Upalite pročišćivač zraka ako ga imate.',
       'Pratite zvanična saopćenja lokalnih vlasti.',
     ],
   },
   6: {
     icon: '🚨',
-    title: 'Izuzetno loš kvalitet zraka — hitno upozorenje',
-    summary: 'Sve osobe su izložene riziku. Ostanite kod kuće.',
+    title: 'Opasno — vanredno zdravstveno stanje',
+    summary: 'Ozbiljan rizik od vanrednih zdravstvenih stanja za sve građane.',
     groups: 'Sve osobe.',
     tips: [
       'OSTANITE KOD KUĆE — izbjegavajte svaki boravak na otvorenom.',
       'Zatvorite sve prozore, vrata i ventilacijske otvore.',
       'U slučaju nužde nosite FFP2 ili N95 masku.',
-      'Upalite pročišćivač zraka s HEPA filterom ako ga imate.',
       'Pratite simptome: otežano disanje, bol u grudima, kašalj.',
       'U hitnom slučaju nazovite hitnu pomoć (124).',
     ],
@@ -76,7 +75,7 @@ const ADVISORY = {
 
 function AdvisoryBanner({ worstLevel, aqiInfo }) {
   const adv = ADVISORY[worstLevel] ?? ADVISORY[1]
-  if (worstLevel <= 2) {
+  if (worstLevel <= 1) {
     return (
       <div className="adv-banner adv-banner--ok" style={{ borderColor: aqiInfo.color }}>
         <span className="adv-banner-icon" style={{ color: aqiInfo.color }}>✓</span>
@@ -94,7 +93,7 @@ function AdvisoryBanner({ worstLevel, aqiInfo }) {
     <div className="adv-banner adv-banner--warn" style={{ borderColor: aqiInfo.color, background: aqiInfo.color + '18' }}>
       <span className="adv-banner-icon">{adv.icon}</span>
       <div className="adv-banner-body">
-        <div className="adv-banner-title" style={{ color: aqiInfo.color === '#F0E641' ? '#7a6a00' : aqiInfo.color }}>
+        <div className="adv-banner-title" style={{ color: aqiInfo.color === '#ffff00' ? '#7a6000' : aqiInfo.color }}>
           {adv.title}
         </div>
         <div className="adv-banner-summary">{adv.summary}</div>
@@ -110,6 +109,7 @@ function AdvisoryBanner({ worstLevel, aqiInfo }) {
       <span className="adv-level-badge" style={{ background: aqiInfo.color, color: aqiInfo.textColor }}>
         {aqiInfo.label}
       </span>
+
     </div>
   )
 }

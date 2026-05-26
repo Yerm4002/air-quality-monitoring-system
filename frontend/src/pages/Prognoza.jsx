@@ -10,12 +10,13 @@ import { api } from '../api.js'
 import './Page.css'
 import './Prognoza.css'
 
+// Dnevne GV po Pravilniku FBiH 1/12 (EU Direktiva 2008/50/EC)
 const POLLUTANTS = [
   { key: 'pm10', label: 'PM10',  unit: 'µg/m³', limit: 50  },
   { key: 'pm25', label: 'PM2.5', unit: 'µg/m³', limit: 25  },
-  { key: 'no2',  label: 'NO₂',   unit: 'µg/m³', limit: 200 },
-  { key: 'o3',   label: 'O₃',    unit: 'µg/m³', limit: 100 },
-  { key: 'so2',  label: 'SO₂',   unit: 'µg/m³', limit: 350 },
+  { key: 'no2',  label: 'NO₂',   unit: 'µg/m³', limit: 40  },
+  { key: 'o3',   label: 'O₃',    unit: 'µg/m³', limit: 120 },
+  { key: 'so2',  label: 'SO₂',   unit: 'µg/m³', limit: 125 },
 ]
 
 function seededRand(seed) {
@@ -59,7 +60,7 @@ function generateForecast(station) {
   })
 }
 
-const AQI_TICK_LABELS = { 1: 'Dobro', 2: 'Prihvatljivo', 3: 'Umjereno', 4: 'Loše', 5: 'Jako loše', 6: 'Izuzetno loše' }
+const AQI_TICK_LABELS = { 1: 'Dobar', 2: 'Umjereno', 3: 'Osjetljive grupe', 4: 'Nezdrav', 5: 'Vrlo nezdrav', 6: 'Opasan' }
 
 function CustomTooltip({ active, payload }) {
   if (!active || !payload?.length) return null

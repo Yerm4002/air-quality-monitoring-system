@@ -3,18 +3,29 @@ import {
   ResponsiveContainer, ComposedChart, AreaChart,
   Bar, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, Cell,
 } from 'recharts'
+import { calculateEAQI, AQI_INFO } from '../utils/eaqi.js'
 import { api } from '../api.js'
 import './Page.css'
 import './Podaci.css'
 
+// GV po Pravilniku o graničnim vrijednostima (Sl.novine FBiH 1/12, EU Direktiva 2008/50/EC)
+// limitHourly  = satna GV         (satni prikaz)
+// limitDaily   = dnevna GV        (dnevni prikaz)
+// limitAnnual  = godišnja/ciljna  (mjesečni i godišnji prikaz)
 const POLLUTANTS = [
-  { key: 'pm10', label: 'PM10',  unit: 'µg/m³', limit: 50,  apiName: 'PM10'  },
-  { key: 'pm25', label: 'PM2.5', unit: 'µg/m³', limit: 25,  apiName: 'PM2.5' },
-  { key: 'no2',  label: 'NO₂',   unit: 'µg/m³', limit: 200, apiName: 'NO2'   },
-  { key: 'o3',   label: 'O₃',    unit: 'µg/m³', limit: 100, apiName: 'O3'    },
-  { key: 'so2',  label: 'SO₂',   unit: 'µg/m³', limit: 350, apiName: 'SO2'   },
-  { key: 'co',   label: 'CO',    unit: 'mg/m³',  limit: 10,  apiName: 'CO'    },
+  { key: 'pm10', label: 'PM10',  unit: 'µg/m³', limitHourly: 50,  limitDaily: 50,  limitAnnual: 40,  apiName: 'PM10'  },
+  { key: 'pm25', label: 'PM2.5', unit: 'µg/m³', limitHourly: 25,  limitDaily: 25,  limitAnnual: 25,  apiName: 'PM2.5' },
+  { key: 'no2',  label: 'NO₂',   unit: 'µg/m³', limitHourly: 200, limitDaily: 40,  limitAnnual: 40,  apiName: 'NO2'   },
+  { key: 'o3',   label: 'O₃',    unit: 'µg/m³', limitHourly: 120, limitDaily: 120, limitAnnual: 120, apiName: 'O3'    },
+  { key: 'so2',  label: 'SO₂',   unit: 'µg/m³', limitHourly: 350, limitDaily: 125, limitAnnual: 20,  apiName: 'SO2'   },
+  { key: 'co',   label: 'CO',    unit: 'mg/m³',  limitHourly: 10,  limitDaily: 10,  limitAnnual: 10,  apiName: 'CO'    },
 ]
+
+function resolveLimit(p, dataType) {
+  if (dataType === 'hourly')  return p.limitHourly
+  if (dataType === 'daily')   return p.limitDaily
+  return p.limitAnnual
+}
 
 const VIEWS = [
   { key: 'hourly',  label: 'Satni'    },
@@ -24,6 +35,22 @@ const VIEWS = [
 ]
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec']
+
+// Blage pozadinske boje redova po mjesecu (Januar=0 … Decembar=11)
+const MONTH_ROW_COLORS = [
+  '#eef6ff', // Jan
+  '#fff0ee', // Feb
+  '#eefff4', // Mar
+  '#fffbee', // Apr
+  '#f3eeff', // Maj
+  '#eefffd', // Jun
+  '#fff0f8', // Jul
+  '#f0fff3', // Aug
+  '#fff5ee', // Sep
+  '#eef2ff', // Okt
+  '#fef9ee', // Nov
+  '#eef9ff', // Dec
+]
 
 const EXPORT_TYPE_MAP = {
   hourly:  'hourly_raw',
@@ -43,12 +70,14 @@ const POLL_COLORS = {
   co:   '#2980b9',
 }
 
-function severityColor(value, limit) {
-  const pct = value / limit
-  if (pct < 0.5) return '#27ae60'
-  if (pct < 0.8) return '#f1c40f'
-  if (pct < 1.0) return '#e67e22'
-  return '#e74c3c'
+function aqiColor(value, pollutantKey) {
+  const level = calculateEAQI({ [pollutantKey]: value })
+  return AQI_INFO[level]?.color ?? '#aaaaaa'
+}
+
+function aqiBadge(value, pollutantKey) {
+  const level = calculateEAQI({ [pollutantKey]: value })
+  return AQI_INFO[level] ?? AQI_INFO[0]
 }
 
 // ── Charts ────────────────────────────────────────────────────────────────────
@@ -91,7 +120,7 @@ function ColoredBarChart({ rows, pollutant }) {
           label={{ value: `GV ${pollutant.limit}`, position: 'insideTopRight', fontSize: 11, fill: '#e74c3c' }} />
         <Bar dataKey="avg" name="Prosjek" radius={[4, 4, 0, 0]} maxBarSize={40}>
           {rows.map((row, i) => (
-            <Cell key={i} fill={severityColor(row.avg, pollutant.limit)} />
+            <Cell key={i} fill={aqiColor(row.avg, pollutant.key)} />
           ))}
         </Bar>
       </ComposedChart>
@@ -153,7 +182,7 @@ function StatCards({ rows, dataType, pollutant, color }) {
     return (
       <div className="stats-row" style={{ '--poll-color': color }}>
         <StatCard label="Prosjek perioda" value={`${avgOfAvgs} ${pollutant.unit}`} />
-        <StatCard label="Najgori dan" value={worst.label} sub={`${worst.avg} ${pollutant.unit}`} soft />
+        <StatCard label="Najgori dan" value={worst.fullDate} sub={`${worst.avg} ${pollutant.unit}`} soft />
         <StatCard label="Dani s prekoračenjem" value={`${daysOver} / ${rows.length}`}
           warn={daysOver > 0} sub={`Granica: ${pollutant.limit} ${pollutant.unit}`} />
         <StatCard label="Ukupno prekoračenja" value={totalExceed}
@@ -214,21 +243,30 @@ function DataTable({ rows, dataType, pollutant }) {
         <tr>
           <th>Datum i vrijeme</th>
           <th>{pollutant.label} ({pollutant.unit})</th>
+          <th>IKZ kategorija</th>
           <th>Granična vrijednost</th>
           <th>Prekoračenje</th>
         </tr>
       </thead>
       <tbody>
         {rows.length === 0
-          ? <tr><td colSpan="4" className="empty-cell">Nema podataka.</td></tr>
-          : rows.map((r, i) => (
-            <tr key={i} className={`station-row ${r.exceeds ? 'row--exceeds' : ''}`}>
-              <td>{r.label}</td>
-              <td><strong>{r.value}</strong></td>
-              <td>{pollutant.limit} {pollutant.unit}</td>
-              <td>{r.exceeds ? <span className="exceed-flag">⚠ DA</span> : '—'}</td>
-            </tr>
-          ))}
+          ? <tr><td colSpan="5" className="empty-cell">Nema podataka.</td></tr>
+          : rows.map((r, i) => {
+              const badge = aqiBadge(r.value, pollutant.key)
+              return (
+                <tr key={i} className={`station-row ${r.exceeds ? 'row--exceeds' : ''}`}>
+                  <td>{r.label}</td>
+                  <td><strong>{r.value}</strong></td>
+                  <td>
+                    <span className="ikz-badge" style={{ background: badge.color, color: badge.textColor }}>
+                      {badge.label}
+                    </span>
+                  </td>
+                  <td>{pollutant.limit} {pollutant.unit}</td>
+                  <td>{r.exceeds ? <span className="exceed-flag">⚠ DA</span> : '—'}</td>
+                </tr>
+              )
+            })}
       </tbody>
     </table>
   )
@@ -239,28 +277,32 @@ function DataTable({ rows, dataType, pollutant }) {
         <tr>
           <th>Datum</th>
           <th>Prosjek ({pollutant.unit})</th>
+          <th>IKZ kategorija</th>
           <th>Min ({pollutant.unit})</th>
           <th>Max ({pollutant.unit})</th>
-          <th>Prekoračenja u danu</th>
-          <th>Prosjek iznad GV</th>
         </tr>
       </thead>
       <tbody>
         {rows.length === 0
-          ? <tr><td colSpan="6" className="empty-cell">Nema podataka.</td></tr>
-          : rows.map((r, i) => (
-            <tr key={i} className={`station-row ${r.exceeds ? 'row--exceeds' : ''}`}>
-              <td>{r.label}</td>
-              <td><strong>{r.avg}</strong></td>
-              <td>{r.min}</td>
-              <td>{r.max}</td>
-              <td>{r.exceedanceCount > 0
-                ? <span className="exceed-flag">⚠ {r.exceedanceCount}×</span>
-                : <span style={{ color: '#27ae60' }}>—</span>}
-              </td>
-              <td>{r.exceeds ? <span className="exceed-flag">⚠ DA</span> : '—'}</td>
-            </tr>
-          ))}
+          ? <tr><td colSpan="5" className="empty-cell">Nema podataka.</td></tr>
+          : rows.map((r, i) => {
+              const badge = aqiBadge(r.avg, pollutant.key)
+              const month = parseInt(r.label.split('-')[1], 10) - 1
+              const rowStyle = r.exceeds ? {} : { background: MONTH_ROW_COLORS[month] }
+              return (
+                <tr key={i} className={`station-row ${r.exceeds ? 'row--exceeds' : ''}`} style={rowStyle}>
+                  <td>{r.fullDate}</td>
+                  <td><strong>{r.avg}</strong></td>
+                  <td>
+                    <span className="ikz-badge" style={{ background: badge.color, color: badge.textColor }}>
+                      {badge.label}
+                    </span>
+                  </td>
+                  <td>{r.min}</td>
+                  <td>{r.max}</td>
+                </tr>
+              )
+            })}
       </tbody>
     </table>
   )
@@ -403,7 +445,8 @@ function Podaci() {
 
   useEffect(() => {
     if (!stationId) return
-    const pollutant = POLLUTANTS.find(p => p.key === pollutantKey)
+    const pollutantBase = POLLUTANTS.find(p => p.key === pollutantKey)
+    const pollutant = { ...pollutantBase, limit: resolveLimit(pollutantBase, dataType) }
     setLoadingData(true)
     setError(null)
     setRows([])
@@ -423,14 +466,18 @@ function Podaci() {
         )
     } else if (dataType === 'daily') {
       req = api.get(`/api/public/statistics/daily?station_id=${stationId}&pollutant_name=${pollutant.apiName}`)
-        .then(data => data.statistics.map(r => ({
-          label:           r.date,
-          avg:             parseFloat(parseFloat(r.daily_average).toFixed(2)),
-          min:             parseFloat(parseFloat(r.daily_min).toFixed(2)),
-          max:             parseFloat(parseFloat(r.daily_max).toFixed(2)),
-          exceedanceCount: r.exceedance_count ?? 0,
-          exceeds:         parseFloat(r.daily_average) > pollutant.limit,
-        })).reverse())
+        .then(data => data.statistics.map(r => {
+          const [year, month, day] = r.date.split('-')
+          return {
+            label:           `${day}.${month}.`,
+            fullDate:        `${day}.${month}.${year}.`,
+            avg:             parseFloat(parseFloat(r.daily_average).toFixed(2)),
+            min:             parseFloat(parseFloat(r.daily_min).toFixed(2)),
+            max:             parseFloat(parseFloat(r.daily_max).toFixed(2)),
+            exceedanceCount: r.exceedance_count ?? 0,
+            exceeds:         parseFloat(r.daily_average) > pollutant.limit,
+          }
+        }).slice(0, 30).reverse())
     } else if (dataType === 'monthly') {
       req = api.get(`/api/public/statistics/monthly?station_id=${stationId}&pollutant_name=${pollutant.apiName}`)
         .then(data => data.statistics.map(r => ({
@@ -458,7 +505,8 @@ function Podaci() {
       .finally(() => setLoadingData(false))
   }, [stationId, pollutantKey, dataType])
 
-  const pollutant  = POLLUTANTS.find(p => p.key === pollutantKey)
+  const pollutantBase = POLLUTANTS.find(p => p.key === pollutantKey)
+  const pollutant  = { ...pollutantBase, limit: resolveLimit(pollutantBase, dataType) }
   const pollColor  = POLL_COLORS[pollutantKey]
   const viewLabel  = VIEWS.find(v => v.key === dataType)?.label
 
@@ -543,10 +591,12 @@ function Podaci() {
                 <span className="chart-card-dot" style={{ background: pollColor }} />
                 <span className="chart-title">Prosječne vrijednosti — {viewLabel}</span>
                 <span className="chart-legend-hint">
-                  <span className="clh-dot" style={{ background: '#27ae60' }} />dobro
-                  <span className="clh-dot" style={{ background: '#f1c40f' }} />umjereno
-                  <span className="clh-dot" style={{ background: '#e67e22' }} />loše
-                  <span className="clh-dot" style={{ background: '#e74c3c' }} />kritično
+                  <span className="clh-dot" style={{ background: '#00e400' }} />dobar
+                  <span className="clh-dot" style={{ background: '#ffff00', border: '1px solid #ccc' }} />umjereno
+                  <span className="clh-dot" style={{ background: '#ff7e00' }} />osjetljive grupe
+                  <span className="clh-dot" style={{ background: '#ff0000' }} />nezdrav
+                  <span className="clh-dot" style={{ background: '#8f3f97' }} />vrlo nezdrav
+                  <span className="clh-dot" style={{ background: '#7e0023' }} />opasno
                 </span>
               </div>
               <ColoredBarChart rows={rows} pollutant={pollutant} />

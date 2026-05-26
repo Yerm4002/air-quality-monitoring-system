@@ -48,11 +48,11 @@ function stationProfile(name) {
 
 // Base daily-average values (µg/m³) per profile — realistic for ZDK Canton
 const BASE = {
-  heavy_industrial: { 'PM10': 90, 'PM2.5': 48, 'NO2': 72, 'SO2': 160, 'CO': 2.2, 'O3': 28 },
-  industrial:       { 'PM10': 70, 'PM2.5': 36, 'NO2': 60, 'SO2': 90,  'CO': 1.75, 'O3': 32 },
-  urban:            { 'PM10': 42, 'PM2.5': 20, 'NO2': 44, 'SO2': 14,  'CO': 1.10, 'O3': 40 },
-  suburban:         { 'PM10': 30, 'PM2.5': 14, 'NO2': 26, 'SO2': 9,   'CO': 0.60, 'O3': 46 },
-  rural:            { 'PM10': 22, 'PM2.5': 10, 'NO2': 18, 'SO2': 6,   'CO': 0.38, 'O3': 52 },
+  heavy_industrial: { 'PM10': 55, 'PM2.5': 28, 'NO2': 50, 'SO2': 100, 'CO': 1.6, 'O3': 28 },
+  industrial:       { 'PM10': 38, 'PM2.5': 18, 'NO2': 38, 'SO2': 55,  'CO': 1.2, 'O3': 32 },
+  urban:            { 'PM10': 22, 'PM2.5': 10, 'NO2': 28, 'SO2': 8,   'CO': 0.75, 'O3': 40 },
+  suburban:         { 'PM10': 16, 'PM2.5': 7,  'NO2': 16, 'SO2': 5,   'CO': 0.40, 'O3': 46 },
+  rural:            { 'PM10': 11, 'PM2.5': 5,  'NO2': 10, 'SO2': 3,   'CO': 0.25, 'O3': 52 },
 };
 
 // ── Pseudo-random helpers (deterministic per date so re-runs are consistent) ──
@@ -67,18 +67,17 @@ function dayNoise(stationId, pollutantId, dayIndex) {
 }
 
 // ── Pollution episode generator ───────────────────────────────────────────────
-// Returns an episode multiplier for a given day (1.0 = normal, up to ~2.5 for peak episode)
+// Returns an episode multiplier for a given day (1.0 = normal, up to ~1.5 for peak episode)
 function episodeMultiplier(dayIndex, stationId) {
   const r = seededRand(stationId * 7 + Math.floor(dayIndex / 4));
-  // ~15% chance a 3–7 day episode starts every 4-day window
-  if (r < 0.15) {
+  // ~10% chance a short episode starts every 4-day window
+  if (r < 0.10) {
     const episodeDay = dayIndex % 4;
-    const peak = seededRand(stationId + dayIndex) * 1.2 + 1.3; // 1.3 – 2.5x
-    // Bell-shaped episode
+    const peak = seededRand(stationId + dayIndex) * 0.4 + 1.1; // 1.1 – 1.5x
     if (episodeDay === 0) return 1 + (peak - 1) * 0.4;
     if (episodeDay === 1) return peak;
-    if (episodeDay === 2) return 1 + (peak - 1) * 0.7;
-    if (episodeDay === 3) return 1 + (peak - 1) * 0.3;
+    if (episodeDay === 2) return 1 + (peak - 1) * 0.6;
+    if (episodeDay === 3) return 1 + (peak - 1) * 0.2;
   }
   return 1.0;
 }
@@ -101,8 +100,8 @@ function generateDay(stationId, profile, pollutantName, limit, date, dayIndex) {
   // Pollution episode spike
   const episode = episodeMultiplier(dayIndex, stationId + (pollutantName.length * 13));
 
-  // Random daily noise ±30%
-  const noise = 0.7 + dayNoise(stationId, pollutantName.length, dayIndex) * 0.6;
+  // Random daily noise ±15%
+  const noise = 0.85 + dayNoise(stationId, pollutantName.length, dayIndex) * 0.30;
 
   const avg = Math.max(0.1, base * episode * noise);
 
@@ -112,11 +111,12 @@ function generateDay(stationId, profile, pollutantName, limit, date, dayIndex) {
   const min = Math.max(0, avg * minFrac);
   const max = avg * maxFrac;
 
-  // Estimate hourly exceedances (rough model)
-  const exceedance_count = avg > limit
-    ? Math.round(4 + dayNoise(stationId, pollutantName.length + 3, dayIndex) * 12)
-    : avg > limit * 0.8
-    ? Math.round(dayNoise(stationId, pollutantName.length + 4, dayIndex) * 3)
+  // Estimate hourly exceedances — proportional to how much avg exceeds limit
+  const ratio = avg / limit;
+  const exceedance_count = ratio > 1
+    ? Math.round(Math.min((ratio - 1) * 12, 10) + dayNoise(stationId, pollutantName.length + 3, dayIndex) * 2)
+    : ratio > 0.8
+    ? Math.round(dayNoise(stationId, pollutantName.length + 4, dayIndex) * 2)
     : 0;
 
   return {

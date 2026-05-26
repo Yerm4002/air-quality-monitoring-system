@@ -16,7 +16,11 @@ const TIME_RANGES = [
   { label: '24 sata', hours: 24 },
   { label: '48 sati', hours: 48 },
 ]
-const AQI_LEGEND = Object.entries(AQI_INFO).map(([level, info]) => ({ level: Number(level), ...info }))
+const AQI_RANGES = ['0–50', '51–100', '101–150', '151–200', '201–300', '300+']
+const AQI_LEGEND = Object.entries(AQI_INFO)
+  .map(([level, info]) => ({ level: Number(level), ...info }))
+  .filter(item => item.level > 0)
+  .map((item, i) => ({ ...item, range: AQI_RANGES[i] }))
 
 const POLLUTANT_MAP = { 'PM2.5': 'pm25', 'PM10': 'pm10', 'NO2': 'no2', 'O3': 'o3', 'SO2': 'so2', 'CO': 'co' }
 
@@ -82,11 +86,11 @@ function Home() {
       </div>
 
       <div className="legend-bar">
-        <span className="legend-label">Indeks kvalitete zraka:</span>
+        <span className="legend-label">Indeks kvaliteta zraka (IKZ):</span>
         {AQI_LEGEND.map((item) => (
           <span key={item.level} className="legend-item"
             style={{ background: item.color, color: item.textColor }}>
-            {item.label}
+            {item.range} {item.label}
           </span>
         ))}
       </div>
