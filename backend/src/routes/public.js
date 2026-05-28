@@ -361,6 +361,39 @@ router.get('/export', async (req, res) => {
   }
 });
 
+// POST /api/public/subscribe — subscribe an email to alert notifications by region
+// Required table in Supabase:
+//   CREATE TABLE alert_subscriptions (
+//     id SERIAL PRIMARY KEY,
+//     email TEXT NOT NULL,
+//     region TEXT,
+//     min_level TEXT,
+//     created_at TIMESTAMPTZ DEFAULT NOW(),
+//     UNIQUE(email, region, min_level)
+//   );
+router.post('/subscribe', async (req, res) => {
+  const { email, region, min_level } = req.body;
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Neispravan email.' });
+  }
+
+  try {
+    const { error } = await supabase
+      .from('alert_subscriptions')
+      .upsert(
+        { email, region: region || null, min_level: min_level || null },
+        { onConflict: 'email,region,min_level', ignoreDuplicates: true }
+      );
+
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[Subscribe]', err.message);
+    res.status(500).json({ error: 'Greška pri pretplati.' });
+  }
+});
+
 // POST /api/public/contact — sends contact form message to institute email
 router.post('/contact', async (req, res) => {
   console.log('[Contact] Request primljen:', req.body);

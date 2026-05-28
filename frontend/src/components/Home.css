@@ -18,14 +18,14 @@
   font-weight: 300;
   color: #0d3560;
   margin-bottom: 6px;
-  font-family: 'Google sans'
+  font-family: 'Lexend Deca', sans-serif;
 }
 
 .page-subtitle {
   font-size: 0.83rem;
   color: #5a6a7a;
   line-height: 1.5;
-  font-family: 'Google sans'
+  font-family: 'Lexend Deca', sans-serif;
 }
 
 /* AQI Legend bar */
@@ -34,10 +34,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  background: white;
-  border: 1px solid #d4dce8;
-  padding: 12px 18px;
-  border-radius: 4px;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
 }
 
 .legend-label {
@@ -59,48 +58,57 @@
 /* Controls bar */
 .controls-bar {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
   flex-wrap: wrap;
-  background: white;
-  border: 1px solid #d4dce8;
-  padding: 12px 18px;
-  border-radius: 4px;
+  background: transparent;
+  border: none;
+  padding: 8px 0;
 }
 
 .control-group {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .control-group--divider {
-  border-left: 1px solid #d4dce8;
-  padding-left: 20px;
+  padding-left: 12px;
 }
 
 .control-group label {
-  font-size: 0.83rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #3a4a5a;
+  color: #17376e;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
 .control-group select {
-  padding: 6px 28px 6px 10px;
-  border: 1px solid #b0bed0;
-  border-radius: 4px;
-  background: white;
-  font-size: 0.85rem;
-  color: #2c3e50;
-  appearance: auto;
+  padding: 10px 38px 10px 16px;
+  border: 1.5px solid #c8d6e8;
+  border-radius: 8px;
+  background: #eef2f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2317376e' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: #17376e;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  min-width: 140px;
 }
 
 .control-group select:focus {
   outline: none;
   border-color: #17376e;
+  box-shadow: 0 0 0 3px rgba(23,55,110,0.1);
+}
+
+.control-group select:hover {
+  border-color: #9ab0cc;
 }
 
 .export-btn {

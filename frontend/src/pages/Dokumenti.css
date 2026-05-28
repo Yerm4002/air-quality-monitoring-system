@@ -17,7 +17,7 @@
 }
 .doc-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 
-.doc-icon { font-size: 1.4rem; flex-shrink: 0; }
+.doc-icon { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
 .doc-info { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .doc-title { font-size: 0.88rem; font-weight: 600; color: #0d3560; }
 .doc-meta { font-size: 0.76rem; color: #8a9aaa; }

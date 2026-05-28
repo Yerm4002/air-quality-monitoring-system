@@ -166,3 +166,12 @@
 .validation-badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.76rem; font-weight: 600; }
 .validation-badge--accepted { background: #e8f9ee; color: #27ae60; }
 .validation-badge--pending  { background: #fff4e6; color: #e67e22; }
+
+.ikz-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

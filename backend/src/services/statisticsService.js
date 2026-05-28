@@ -122,4 +122,4 @@ async function calculateMonthlyStatsForBatch(insertedRows) {
   }
 }
 
-module.exports = { calculateDailyStatsForBatch, calculateMonthlyStatsForBatch };
+module.exports = { calculateDailyStatsForBatch, calculateMonthlyStatsForBatch, average, deduplicatePairs };

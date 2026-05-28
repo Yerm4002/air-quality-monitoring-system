@@ -1,14 +1,71 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
-  CartesianGrid, Tooltip, ReferenceArea,
+  CartesianGrid, Tooltip, ReferenceLine,
   PieChart, Pie, Cell, Legend,
 } from 'recharts'
-import { getAQIInfo } from '../utils/eaqi.js'
+import { getAQIInfo, calculateEAQI } from '../utils/eaqi.js'
 import { api } from '../api.js'
 import { lookupStationInfo, POLLUTANT_TAG_COLORS, ZONE_META } from '../data/stationInfo.js'
 import { LIMITS, NETWORKS } from '../data/stations.js'
 import './StationPanel.css'
+
+// ── Health advisory data per AQI level ───────────────────────────────────────
+
+const HEALTH_ADVISORY = {
+  2: {
+    icon: '⚠',
+    title: 'Umjereno zagađen zrak',
+    color: '#7a6000', bg: '#fffde7', border: '#cccc00',
+    tips: [
+      'Vrlo osjetljive osobe mogu imati blage smetnje pri boravku na otvorenom.',
+      'Astmatičari i alergičari trebaju imati lijek pri ruci.',
+    ],
+  },
+  3: {
+    icon: '⚠',
+    title: 'Nezdrav za osjetljive grupe',
+    color: '#8b4000', bg: '#fff3e0', border: '#ff7e00',
+    tips: [
+      'Stariji, djeca, trudnice i osobe s bolestima srca i pluća trebaju ograničiti boravak vani.',
+      'Osjetljive grupe trebaju izbjegavati naporne aktivnosti na otvorenom.',
+      'Pratite simptome disanja i po potrebi konsultujte ljekara.',
+    ],
+  },
+  4: {
+    icon: '⚠',
+    title: 'Nezdrav zrak — preporučuju se zaštitne mjere',
+    color: '#8b0000', bg: '#fff0f0', border: '#ff0000',
+    tips: [
+      'Moguća pojava zdravstvenih tegoba kod cjelokupne populacije.',
+      'Ograničite boravak na otvorenom — samo nužni izlasci.',
+      'Djeca, stariji i trudnice trebaju ostati u zatvorenom prostoru.',
+      'Zatvorite prozore kako biste smanjili ulazak zagađenog zraka.',
+    ],
+  },
+  5: {
+    icon: '🚨',
+    title: 'Vrlo nezdrav zrak — ozbiljna upozorenja',
+    color: '#5c1a6b', bg: '#f5e6ff', border: '#8f3f97',
+    tips: [
+      'Ozbiljna upozorenja za cjelokupnu javnost.',
+      'Ostanite u zatvorenom prostoru s zatvorenim prozorima i vratima.',
+      'Ako morate izaći, nosite FFP2 ili N95 masku.',
+      'Izbjegavajte svaku fizičku aktivnost vani.',
+    ],
+  },
+  6: {
+    icon: '🚨',
+    title: 'Opasno — vanredno zdravstveno stanje',
+    color: '#4a0010', bg: '#fff0f2', border: '#7e0023',
+    tips: [
+      'Ozbiljan rizik od vanrednih zdravstvenih stanja za sve građane.',
+      'OSTANITE KOD KUĆE — izbjegavajte svaki boravak na otvorenom.',
+      'Zatvorite sve prozore, vrata i ventilacijske otvore.',
+      'U hitnom slučaju nazovite hitnu pomoć (124).',
+    ],
+  },
+}
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -28,12 +85,11 @@ const POLL_COLS = [
   { key: 'co',   label: 'CO',    unit: 'mg/m³'  },
 ]
 
-const AQI_BANDS = [
-  { y1: 0,   y2: 25,  fill: '#50f0e6' },
-  { y1: 25,  y2: 50,  fill: '#50ccaa' },
-  { y1: 50,  y2: 100, fill: '#f0e641' },
-  { y1: 100, y2: 150, fill: '#ff5050' },
-  { y1: 150, y2: 300, fill: '#960032' },
+// GV reference lines per polutantu (satne GV, BiH Pravilnik FBiH 1/12)
+const GV_LINES = [
+  { key: 'o3',  value: 120, label: 'GV O₃',  stroke: POLLUTANT_COLORS.o3  },
+  { key: 'no2', value: 200, label: 'GV NO₂', stroke: POLLUTANT_COLORS.no2 },
+  { key: 'so2', value: 350, label: 'GV SO₂', stroke: POLLUTANT_COLORS.so2 },
 ]
 
 const PIE_DATA_KEYS = [
@@ -69,10 +125,10 @@ function transformMeasurements(measurements) {
   const sorted = Object.values(map).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
   const step = Math.max(1, Math.floor(sorted.length / 8))
   return sorted.map((point, i) => {
-    const date = new Date(point.timestamp)
+    const date = new Date(point.timestamp.endsWith('Z') ? point.timestamp : point.timestamp + 'Z')
     const dateLabel = date.toLocaleDateString('bs-BA', { day: 'numeric', month: 'numeric' })
     const timeLabel = date.toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' })
-    return { ...point, time: i % step === 0 ? dateLabel : '', fullTime: `${dateLabel} ${timeLabel}` }
+    return { ...point, time: i % step === 0 ? timeLabel : '', fullTime: `${dateLabel} ${timeLabel}` }
   })
 }
 
@@ -100,6 +156,21 @@ function PollutantCard({ col, val }) {
           />
         </div>
       )}
+    </div>
+  )
+}
+
+// ── Health advisory banner ────────────────────────────────────────────────────
+
+function HealthAdvisory({ level }) {
+  const adv = HEALTH_ADVISORY[level]
+  if (!adv) return null
+  return (
+    <div className="sp-advisory" style={{ borderColor: adv.border }}>
+      <span className="sp-advisory-icon">{adv.icon}</span>
+      <span className="sp-advisory-title" style={{ color: adv.color }}>
+        {adv.title} — {adv.tips[0]}
+      </span>
     </div>
   )
 }
@@ -262,8 +333,9 @@ function MjerenjaTab({ station, hours, chartData, chartLoading }) {
             <CustomLegend />
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={chartData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
-                {AQI_BANDS.map(band => (
-                  <ReferenceArea key={band.y1} y1={band.y1} y2={band.y2} fill={band.fill} fillOpacity={0.35} strokeOpacity={0} />
+                {GV_LINES.map(gv => (
+                  <ReferenceLine key={gv.key} y={gv.value} stroke={gv.stroke} strokeDasharray="5 3" strokeOpacity={0.6}
+                    label={{ value: gv.label, position: 'insideTopRight', fontSize: 9, fill: gv.stroke, opacity: 0.8 }} />
                 ))}
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.08)" vertical={false} />
                 <XAxis dataKey="time" tick={{ fontSize: 10 }} interval={0} />
@@ -300,7 +372,7 @@ function MjerenjaTab({ station, hours, chartData, chartLoading }) {
 
 // ── Main component ───────────────────────────────────────────────────────────
 
-function StationPanel({ station, onClose, hours }) {
+function StationPanel({ station, onClose, hours, hideInfo }) {
   const [activeTab, setActiveTab]       = useState('mjerenja')
   const [chartData, setChartData]       = useState([])
   const [chartLoading, setChartLoading] = useState(true)
@@ -343,7 +415,7 @@ function StationPanel({ station, onClose, hours }) {
           </div>
           <div className="sp-header-right">
             <span className="sp-aqi-large" style={{ background: aqi.color, color: aqi.textColor }}>
-              {aqi.label}
+              {aqi.aqi != null ? `${aqi.aqi} — ` : ''}{aqi.label}
             </span>
             <div className="sp-status">
               <span className="sp-status-dot" style={{ background: status.color }} />
@@ -356,24 +428,19 @@ function StationPanel({ station, onClose, hours }) {
         {/* ── Scrollable body ── */}
         <div className="sp-body">
 
-          {/* Section 2: Pollutant readings */}
-          <div className="sp-readings-section">
-            <p className="sp-section-label">Trenutne vrijednosti</p>
-            <div className="sp-readings-grid">
-              {POLL_COLS.map(col => (
-                <PollutantCard key={col.key} col={col} val={station[col.key] ?? null} />
-              ))}
-            </div>
-          </div>
+          {/* Health advisory — shown only when AQI >= 3 */}
+          <HealthAdvisory level={calculateEAQI(station)} />
 
           {/* Tab bar */}
           <div className="sp-tabs">
-            <button
-              className={`sp-tab${activeTab === 'info' ? ' sp-tab--active' : ''}`}
-              onClick={() => setActiveTab('info')}
-            >
-              Info
-            </button>
+            {!hideInfo && (
+              <button
+                className={`sp-tab${activeTab === 'info' ? ' sp-tab--active' : ''}`}
+                onClick={() => setActiveTab('info')}
+              >
+                Info
+              </button>
+            )}
             <button
               className={`sp-tab${activeTab === 'mjerenja' ? ' sp-tab--active' : ''}`}
               onClick={() => setActiveTab('mjerenja')}
@@ -382,7 +449,19 @@ function StationPanel({ station, onClose, hours }) {
             </button>
           </div>
 
-          {/* Section 3: Tab content */}
+          {/* Current pollutant readings — visible only on Mjerenja tab */}
+          {activeTab === 'mjerenja' && (
+            <div className="sp-readings-section">
+              <p className="sp-section-label">Trenutne vrijednosti</p>
+              <div className="sp-readings-grid">
+                {POLL_COLS.map(col => (
+                  <PollutantCard key={col.key} col={col} val={station[col.key] ?? null} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tab content */}
           <div className="sp-tab-content">
             {activeTab === 'info'
               ? <InfoTab info={stInfo} station={station} />

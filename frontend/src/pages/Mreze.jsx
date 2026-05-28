@@ -6,6 +6,7 @@ import {
 import { NETWORKS, STATION_INFO, LIMITS } from '../data/stations.js'
 import { getAQIInfo } from '../utils/eaqi.js'
 import { api } from '../api.js'
+import StationPanel from '../components/StationPanel.jsx'
 import './Page.css'
 import './Mreze.css'
 
@@ -420,21 +421,21 @@ function Mreze() {
                       ))}
                     </div>
 
-                    {selectedStation &&
-                      net.municipalities.some(m => m.stations.some(s => s.id === selectedStation.id)) && (
-                        <div className="mreze__detail-wrapper">
-                          <StationDetail
-                            station={selectedStation}
-                            onClose={() => setSelectedStation(null)}
-                          />
-                        </div>
-                    )}
                   </>
                 )}
               </div>
             )
           })}
         </div>
+      )}
+
+      {selectedStation && (
+        <StationPanel
+          station={selectedStation}
+          onClose={() => setSelectedStation(null)}
+          hours={24}
+          hideInfo
+        />
       )}
 
       {!loading && !error && (

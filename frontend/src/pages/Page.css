@@ -7,20 +7,48 @@
   padding: 18px 22px;
   border-radius: 4px;
 }
-.page-title    { font-size: 1.05rem; font-weight: 700; color: #0d3560; margin-bottom: 6px; }
+.page-title    { font-size: 1.1rem; font-weight: 700; color: #0d3560; margin-bottom: 6px; }
 .page-subtitle { font-size: 0.83rem; color: #5a6a7a; line-height: 1.5; }
 
 .controls-bar {
-  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
-  background: white; border: 1px solid #d4dce8; padding: 12px 18px; border-radius: 4px;
+  display: flex; align-items: flex-end; justify-content: center; gap: 16px; flex-wrap: wrap;
+  background: transparent; border: none;
+  padding: 8px 0;
 }
-.control-group { display: flex; align-items: center; gap: 8px; }
-.control-group label { font-size: 0.83rem; font-weight: 600; color: #3a4a5a; white-space: nowrap; }
+
+.control-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+.control-group label {
+  font-size: 0.72rem; font-weight: 600; color: #17376e;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  white-space: nowrap; text-align: center;
+}
+
 .control-group select {
-  padding: 6px 10px; border: 1px solid #b0bed0; border-radius: 4px;
-  background: white; font-size: 0.85rem; color: #2c3e50; cursor: pointer;
+  padding: 12px 44px 12px 18px;
+  border: 1.5px solid #c8d6e8;
+  border-radius: 8px;
+  background: #eef2f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2317376e' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 14px center;
+  appearance: none;
+  -webkit-appearance: none;
+  font-size: 1.05rem;
+  font-family: inherit;
+  color: #17376e;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  min-width: 140px;
 }
-.control-group select:focus { outline: none; border-color: #17376e; }
+
+.control-group select:focus {
+  outline: none;
+  border-color: #17376e;
+  box-shadow: 0 0 0 3px rgba(23,55,110,0.1);
+}
+
+.control-group select:hover {
+  border-color: #9ab0cc;
+}
+
 
 .export-btn {
   margin-left: auto; padding: 7px 18px; background: #17376e; color: white;

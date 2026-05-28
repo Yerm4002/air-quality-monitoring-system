@@ -24,8 +24,8 @@
 
 /* ── Modal box ── */
 .sp-modal {
-  width: min(860px, 92vw);
-  max-height: 85vh;
+  width: min(980px, 94vw);
+  max-height: 90vh;
   background: white;
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -150,6 +150,35 @@
   min-height: 0;
 }
 
+/* ── Health advisory ── */
+.sp-advisory {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 20px;
+  background: white;
+  border-top: 3px solid;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.sp-advisory-icon  { font-size: 1rem; flex-shrink: 0; }
+.sp-advisory-title { font-size: 0.85rem; font-weight: 600; line-height: 1.4; }
+
+.sp-advisory-tips {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-advisory-tips li {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  opacity: 0.92;
+}
+
 /* ── Section label ── */
 .sp-section-label {
   font-size: var(--sp-label-size);
@@ -169,14 +198,14 @@
 
 .sp-readings-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
 }
 
 .sp-poll-card {
   border: 1px solid var(--sp-border);
-  border-radius: 12px;
-  padding: 14px 16px 10px;
+  border-radius: 10px;
+  padding: 10px 10px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -193,20 +222,20 @@
 }
 
 .sp-poll-name {
-  font-size: var(--sp-label-size);
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #8a9aaa;
   align-self: flex-start;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .sp-poll-value {
-  font-size: 2rem;
+  font-size: 1.3rem;
   font-weight: 700;
   line-height: 1.1;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .sp-poll-warn {
@@ -214,9 +243,9 @@
 }
 
 .sp-poll-unit {
-  font-size: 0.68rem;
+  font-size: 0.6rem;
   color: #b0bec8;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .sp-poll-bar {
@@ -265,22 +294,21 @@
 
 /* ── Tab content ── */
 .sp-tab-content {
-  padding: 22px 24px;
-  flex: 1;
+  padding: 24px 32px;
 }
 
 /* ── Info tab — two columns ── */
 .sp-info-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: 36px;
   align-items: start;
 }
 
 .sp-info-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .sp-info-col-title {
@@ -393,9 +421,9 @@
 }
 
 .info-desc {
-  font-size: 0.83rem;
+  font-size: 0.9rem;
   color: #3a4a5a;
-  line-height: 1.6;
+  line-height: 1.65;
   margin: 0;
 }
 
