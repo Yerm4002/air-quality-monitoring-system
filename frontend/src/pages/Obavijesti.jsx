@@ -90,7 +90,10 @@ function Obavijesti() {
 
   const pollutants = [...new Set(alerts.map(a => a.pollutants?.name).filter(Boolean))].sort()
 
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 3600000)
+
   let visible = alerts.filter(a => {
+    if (new Date(a.created_at) < sevenDaysAgo) return false
     if (filter === 'active'   &&  a.is_resolved) return false
     if (filter === 'resolved' && !a.is_resolved) return false
     if (filterStation   !== 'all' && a.stations?.station_name !== filterStation)  return false
@@ -310,7 +313,9 @@ function Obavijesti() {
                       <span className="alert-date">{time}</span>
                       {alert.is_resolved && <span className="alert-resolved-tag">Riješeno</span>}
                     </div>
-                    <p className="alert-message">{alert.message}</p>
+                    <p className="alert-message">
+                      {alert.message?.replace(/\d+\.\d{3,}/g, n => parseFloat(n).toFixed(2))}
+                    </p>
                   </div>
                 )
               })}
