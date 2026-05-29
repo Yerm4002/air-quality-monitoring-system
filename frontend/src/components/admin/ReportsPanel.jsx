@@ -72,7 +72,7 @@ function ReportsPanel() {
     setDateFrom(range.from)
     setDateTo(range.to)
   }
-  <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}> </div>
+  
   const fetchReport = async () => {
     if (!isAqi && (!selectedStation || !selectedPollutant)) {
       setFilterError('Odaberi postaju i polutant prije generisanja izvještaja.')
@@ -200,25 +200,51 @@ function ReportsPanel() {
       chartY += imgHeight + 10
     }
   
-    // Tabela
-    if (isYearly) {
-      const MONTHS_FULL = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar']
-      autoTable(doc, {
-        startY: chartY,
-        head: [['Mjesec', 'Prosjek', 'Min', 'Max']],
-        body: data.map(r => [MONTHS_FULL[r.month-1], r.monthly_average, r.monthly_min, r.monthly_max]),
-        styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
-      })
-    } else {
-      autoTable(doc, {
-        startY: chartY,
-        head: [['Datum', 'Prosjek', 'Min', 'Max', 'PrekoraCenja']],
-        body: data.map(r => [r.date, r.daily_average, r.daily_min, r.daily_max, r.exceedance_count]),
-        styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
-      })
-    }
-  
-    doc.save(`izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOString().slice(0,10)}.pdf`)
+    // Tabela ovisno o tipu
+if (reportType === 'aqi') {
+  autoTable(doc, {
+    startY: chartY,
+    head: [['Stanica', 'Grad', 'AQI', 'Kategorija']],
+    body: data.map(r => [r.stations?.station_name || '—', r.stations?.city || '—', r.aqi_value, r.aqi_category]),
+    styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
+  })
+} else if (reportType === 'exceedances') {
+  const exceeded = data.filter(r => r.exceedance_count > 0)
+  autoTable(doc, {
+    startY: chartY,
+    head: [['Datum', 'Prosjek', 'Max', 'Prekoracenja', 'Status']],
+    body: exceeded.map(r => [r.date, r.daily_average, r.daily_max, r.exceedance_count, 'PREKORACENO']),
+    styles: { fontSize: 9 }, headStyles: { fillColor: [192, 57, 43] },
+  })
+  if (exceeded.length === 0) {
+    doc.setFontSize(11); doc.setTextColor(39, 174, 96)
+    doc.text('Nema prekoracenja u odabranom periodu.', 14, chartY + 10)
+  }
+} else if (isYearly) {
+  const MONTHS_FULL = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar']
+  autoTable(doc, {
+    startY: chartY,
+    head: [['Mjesec', 'Prosjek', 'Min', 'Max']],
+    body: data.map(r => [MONTHS_FULL[r.month-1], r.monthly_average, r.monthly_min, r.monthly_max]),
+    styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
+  })
+} else if (reportType === 'trends') {
+  autoTable(doc, {
+    startY: chartY,
+    head: [['Datum', 'Prosjek', 'Min', 'Max']],
+    body: data.map(r => [r.date, r.daily_average, r.daily_min, r.daily_max]),
+    styles: { fontSize: 9 }, headStyles: { fillColor: [52, 152, 219] },
+  })
+} else {
+  autoTable(doc, {
+    startY: chartY,
+    head: [['Datum', 'Prosjek', 'Min', 'Max', 'Prekoracenja']],
+    body: data.map(r => [r.date, r.daily_average, r.daily_min, r.daily_max, r.exceedance_count]),
+    styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
+  })
+}
+
+doc.save(`izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOString().slice(0,10)}.pdf`)
   }
 
   const MONTHS = ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec']
@@ -363,110 +389,146 @@ function ReportsPanel() {
         </div>
       )}
 
-      {!loading && generated && data.length > 0 && (
-        <>
-          {stats && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginBottom: '16px' }}>
-              {[
-                { label: 'Prosjek', value: `${stats.avg} ${unit}`, color: '#1a5491' },
-                { label: 'Minimum', value: `${stats.min} ${unit}`, color: '#27ae60' },
-                { label: 'Maksimum', value: `${stats.max} ${unit}`, color: '#c0392b' },
-                { label: 'Prekoračenja', value: stats.exceedances, color: '#e67e22' },
-                { label: isYearly ? 'Broj mjeseci' : 'Broj dana', value: stats.count, color: '#8e44ad' },
-              ].map(s => (
-                <div key={s.label} style={{ background: 'white', borderRadius: '8px', padding: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', textAlign: 'center' }}>
-                  <div style={{ fontSize: '11px', color: '#888', marginBottom: '6px' }}>{s.label.toUpperCase()}</div>
-                  <div style={{ fontSize: '20px', fontWeight: '700', color: s.color }}>{s.value}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-{reportType !== 'exceedances' ? (
-  <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-    <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
-      {isYearly ? 'Mjesečni pregled' : 'Trend'} — {pollutantName} ({stationName})
-    </h3>
-    <ResponsiveContainer width="100%" height={300}>
-      <LineChart data={chartData}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={isYearly ? 0 : Math.floor(chartData.length / 10)} />
-        <YAxis tick={{ fontSize: 10 }} />
-        <Tooltip />
-        <Legend />
-        {pollutantLimit && !isYearly && (
-          <ReferenceLine y={parseFloat(pollutantLimit)} stroke="#c0392b" strokeDasharray="6 3" label={{ value: `Limit ${pollutantLimit}`, fill: '#c0392b', fontSize: 11 }} />
-        )}
-        <Line type="monotone" dataKey="avg" stroke="#1a5491" name="Prosjek" strokeWidth={2} dot={isYearly} />
-        <Line type="monotone" dataKey="max" stroke="#c0392b" name="Max" strokeWidth={1} dot={false} strokeDasharray="4 4" />
-        <Line type="monotone" dataKey="min" stroke="#27ae60" name="Min" strokeWidth={1} dot={false} strokeDasharray="4 4" />
-      </LineChart>
-    </ResponsiveContainer>
-  </div>
-) : (
-  <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-    <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
-      Prekoračenja — {pollutantName} ({stationName})
-    </h3>
-    <ResponsiveContainer width="100%" height={300}>
-      <BarChart data={chartData}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={Math.floor(chartData.length / 10)} />
-        <YAxis tick={{ fontSize: 10 }} />
-        <Tooltip />
-        <Bar dataKey="exceedances" fill="#e67e22" name="Prekoračenja" />
-      </BarChart>
-    </ResponsiveContainer>
-  </div>
-)}
-
-          <div style={{ background: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-            <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
-              {isYearly ? 'Detalji po mjesecu' : 'Detalji po danu'}
-            </h3>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ background: '#f4f6f9' }}>
-                  <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>{isYearly ? 'Mjesec' : 'Datum'}</th>
-                  <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Prosjek ({unit})</th>
-                  <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Min</th>
-                  <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Max</th>
-                  {!isYearly && <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Prekoračenja</th>}
-                  {!isYearly && <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Status</th>}
+{!loading && generated && data.length > 0 && (
+  <>
+    {isAqi ? (
+      <div style={{ background: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+        <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>AQI pregled — sve stanice</h3>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr style={{ background: '#f4f6f9' }}>
+              <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Stanica</th>
+              <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Grad</th>
+              <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>AQI</th>
+              <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Kategorija</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((r, i) => {
+              const colors = { Good: '#27ae60', Fair: '#2ecc71', Moderate: '#f39c12', Poor: '#e67e22', VeryPoor: '#c0392b', ExtremelyPoor: '#8e44ad' }
+              const color = colors[r.aqi_category] || '#888'
+              return (
+                <tr key={i} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                  <td style={{ padding: '10px', fontWeight: '600' }}>{r.stations?.station_name || '—'}</td>
+                  <td style={{ padding: '10px' }}>{r.stations?.city || '—'}</td>
+                  <td style={{ padding: '10px', fontWeight: '700', color }}>{r.aqi_value}</td>
+                  <td style={{ padding: '10px' }}>
+                    <span style={{ padding: '3px 10px', borderRadius: '10px', fontSize: '11px', fontWeight: '600', background: color + '22', color }}>
+                      {r.aqi_category}
+                    </span>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {(isYearly ? data : data.slice(0, 50)).map((r, i) => {
-                  const MONTHS_FULL = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar']
-                  return (
-                    <tr key={i} style={{ borderBottom: '1px solid #f0f0f0' }}>
-                      <td style={{ padding: '10px' }}>{isYearly ? MONTHS_FULL[r.month-1] : r.date}</td>
-                      <td style={{ padding: '10px', fontWeight: '600', color: !isYearly && r.exceedance_count > 0 ? '#c0392b' : '#333' }}>
-                        {isYearly ? r.monthly_average : r.daily_average}
-                      </td>
-                      <td style={{ padding: '10px' }}>{isYearly ? r.monthly_min : r.daily_min}</td>
-                      <td style={{ padding: '10px' }}>{isYearly ? r.monthly_max : r.daily_max}</td>
-                      {!isYearly && <td style={{ padding: '10px' }}>{r.exceedance_count}</td>}
-                      {!isYearly && (
-                        <td style={{ padding: '10px' }}>
-                          <span style={{ padding: '2px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '600', background: r.exceedance_count > 0 ? '#fdecea' : '#d4edda', color: r.exceedance_count > 0 ? '#c0392b' : '#155724' }}>
-                            {r.exceedance_count > 0 ? '🔴 Prekoračenje' : '🟢 Uredu'}
-                          </span>
-                        </td>
-                      )}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            {!isYearly && data.length > 50 && (
-              <p style={{ fontSize: '12px', color: '#888', marginTop: '10px', textAlign: 'center' }}>
-                Prikazano 50 od {data.length} redova. Preuzmi CSV za kompletan izvještaj.
-              </p>
-            )}
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <>
+        {stats && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginBottom: '16px' }}>
+            {[
+              { label: 'Prosjek', value: `${stats.avg} ${unit}`, color: '#1a5491' },
+              { label: 'Minimum', value: `${stats.min} ${unit}`, color: '#27ae60' },
+              { label: 'Maksimum', value: `${stats.max} ${unit}`, color: '#c0392b' },
+              { label: 'Prekoračenja', value: stats.exceedances, color: '#e67e22' },
+              { label: isYearly ? 'Broj mjeseci' : 'Broj dana', value: stats.count, color: '#8e44ad' },
+            ].map(s => (
+              <div key={s.label} style={{ background: 'white', borderRadius: '8px', padding: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', textAlign: 'center' }}>
+                <div style={{ fontSize: '11px', color: '#888', marginBottom: '6px' }}>{s.label.toUpperCase()}</div>
+                <div style={{ fontSize: '20px', fontWeight: '700', color: s.color }}>{s.value}</div>
+              </div>
+            ))}
           </div>
-        </>
-      )}
+        )}
+
+        {reportType !== 'exceedances' ? (
+          <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+            <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
+              {isYearly ? 'Mjesečni pregled' : 'Trend'} — {pollutantName} ({stationName})
+            </h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={isYearly ? 0 : Math.floor(chartData.length / 10)} />
+                <YAxis tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Legend />
+                {pollutantLimit && !isYearly && (
+                  <ReferenceLine y={parseFloat(pollutantLimit)} stroke="#c0392b" strokeDasharray="6 3" label={{ value: `Limit ${pollutantLimit}`, fill: '#c0392b', fontSize: 11 }} />
+                )}
+                <Line type="monotone" dataKey="avg" stroke="#1a5491" name="Prosjek" strokeWidth={2} dot={isYearly} />
+                <Line type="monotone" dataKey="max" stroke="#c0392b" name="Max" strokeWidth={1} dot={false} strokeDasharray="4 4" />
+                <Line type="monotone" dataKey="min" stroke="#27ae60" name="Min" strokeWidth={1} dot={false} strokeDasharray="4 4" />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+            <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
+              Prekoračenja — {pollutantName} ({stationName})
+            </h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={Math.floor(chartData.length / 10)} />
+                <YAxis tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Bar dataKey="exceedances" fill="#e67e22" name="Prekoračenja" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        <div style={{ background: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+          <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
+            {isYearly ? 'Detalji po mjesecu' : 'Detalji po danu'}
+          </h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ background: '#f4f6f9' }}>
+                <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>{isYearly ? 'Mjesec' : 'Datum'}</th>
+                <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Prosjek ({unit})</th>
+                <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Min</th>
+                <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Max</th>
+                {!isYearly && <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Prekoračenja</th>}
+                {!isYearly && <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Status</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {(isYearly ? data : data.slice(0, 50)).map((r, i) => {
+                const MONTHS_FULL = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar']
+                return (
+                  <tr key={i} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                    <td style={{ padding: '10px' }}>{isYearly ? MONTHS_FULL[r.month-1] : r.date}</td>
+                    <td style={{ padding: '10px', fontWeight: '600', color: !isYearly && r.exceedance_count > 0 ? '#c0392b' : '#333' }}>
+                      {isYearly ? r.monthly_average : r.daily_average}
+                    </td>
+                    <td style={{ padding: '10px' }}>{isYearly ? r.monthly_min : r.daily_min}</td>
+                    <td style={{ padding: '10px' }}>{isYearly ? r.monthly_max : r.daily_max}</td>
+                    {!isYearly && <td style={{ padding: '10px' }}>{r.exceedance_count}</td>}
+                    {!isYearly && (
+                      <td style={{ padding: '10px' }}>
+                        <span style={{ padding: '2px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '600', background: r.exceedance_count > 0 ? '#fdecea' : '#d4edda', color: r.exceedance_count > 0 ? '#c0392b' : '#155724' }}>
+                          {r.exceedance_count > 0 ? '🔴 Prekoračenje' : '🟢 Uredu'}
+                        </span>
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {!isYearly && data.length > 50 && (
+            <p style={{ fontSize: '12px', color: '#888', marginTop: '10px', textAlign: 'center' }}>
+              Prikazano 50 od {data.length} redova. Preuzmi CSV za kompletan izvještaj.
+            </p>
+          )}
+        </div>
+      </>
+    )}
+  </>
+)}
     </div>
   )
 }
