@@ -52,6 +52,7 @@ function ValidationTable() {
   const displayed = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
   const handleApprove = async (id) => {
+    if (!window.confirm('Jeste li sigurni da želite prihvatiti ovo mjerenje?')) return
     try {
       await api.put(`/api/measurements/${id}/validate`, { validation_status: 'accepted' })
       setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'accepted' } : m))
