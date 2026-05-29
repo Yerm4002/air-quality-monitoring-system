@@ -1,5 +1,6 @@
 import './AdminDashboard.css'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { api } from '../../api.js'
 import ValidationTable from './ValidationTable.jsx'
 import StationManagement from './StationManagement.jsx'
 import AlertsPanel from './AlertsPanel.jsx'
@@ -9,6 +10,51 @@ import DocumentsManagement from './DocumentsManagement.jsx'
 
 function AdminDashboard() {
   const [activePage, setActivePage] = useState('dashboard')
+  const [stats, setStats] = useState({
+    activeStations: 0,
+    pendingMeasurements: 0,
+    activeAlerts: 0,
+    users: 0,
+  })
+  const [recentMeasurements, setRecentMeasurements] = useState([])
+  const [recentAlerts, setRecentAlerts] = useState([])
+  const [loadingStats, setLoadingStats] = useState(true)
+
+  useEffect(() => {
+    if (activePage !== 'dashboard') return
+  
+    const fetchData = () => {
+      setLoadingStats(true)
+      Promise.all([
+        api.get('/api/stations'),
+        api.get('/api/measurements'),
+        api.get('/api/alerts/unresolved'),
+        api.get('/api/users'),
+      ]).then(([stationsData, measurementsData, alertsData, usersData]) => {
+        const stations = stationsData.stations || []
+        const measurements = measurementsData.measurements || []
+        const alerts = alertsData.alerts || []
+        const users = usersData.users || []
+  
+        setStats({
+          activeStations: stations.filter(s => s.status === 'active').length,
+          pendingMeasurements: measurements.filter(m => m.validation_status === 'pending').length,
+          activeAlerts: alerts.length,
+          users: users.length,
+        })
+  
+        setRecentMeasurements(measurements.filter(m => m.validation_status === 'pending').slice(0, 5))
+        setRecentAlerts(alerts.slice(0, 3))
+      }).catch(err => console.error('Dashboard greška:', err))
+        .finally(() => setLoadingStats(false))
+    }
+  
+    fetchData()
+    const interval = setInterval(fetchData, 5 * 60 * 1000) // svakih 5 minuta
+    return () => clearInterval(interval)
+      }, [activePage])
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
 
   return (
     <div className="admin-layout">
@@ -31,7 +77,10 @@ function AdminDashboard() {
           </ul>
         </nav>
         <div className="sidebar-footer">
-          <button className="logout-btn">Odjava</button>
+          <button className="logout-btn" onClick={() => {
+            localStorage.clear()
+            window.location.href = '/login'
+          }}>Odjava</button>
         </div>
       </aside>
 
@@ -42,91 +91,82 @@ function AdminDashboard() {
             {activePage === 'validation' && 'Validacija mjerenja'}
             {activePage === 'stations' && 'Postaje'}
             {activePage === 'statistics' && 'Statistike'}
-            {activePage === 'statistics' && <StatisticsCharts />}
             {activePage === 'users' && 'Korisnici'}
             {activePage === 'reports' && 'Izvještaji'}
             {activePage === 'alerts' && 'Alarmi'}
             {activePage === 'documents' && 'Dokumenti'}
           </h1>
-          <span className="admin-user">Admin korisnik</span>
+          <span className="admin-user">{user.name || 'Admin'} — {user.role || ''}</span>
         </div>
 
         {activePage === 'dashboard' && (
           <>
+            
+
             <div className="stats-grid">
-              <div className="stat-card">
-                <span className="stat-label">Aktivne postaje</span>
-                <span className="stat-value">10</span>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Pending mjerenja</span>
-                <span className="stat-value pending">24</span>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Aktivni alarmi</span>
-                <span className="stat-value danger">3</span>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Korisnici</span>
-                <span className="stat-value">8</span>
-              </div>
+            <div className="stat-card" onClick={() => setActivePage('stations')} style={{ cursor: 'pointer' }}>
+              <span className="stat-label">Aktivne postaje</span>
+              <span className="stat-value">{loadingStats ? '...' : stats.activeStations}</span>
             </div>
+            <div className="stat-card" onClick={() => setActivePage('validation')} style={{ cursor: 'pointer' }}>
+              <span className="stat-label">Pending mjerenja</span>
+              <span className="stat-value pending">{loadingStats ? '...' : stats.pendingMeasurements}</span>
+            </div>
+            <div className="stat-card" onClick={() => setActivePage('alerts')} style={{ cursor: 'pointer' }}>
+              <span className="stat-label">Aktivni alarmi</span>
+              <span className="stat-value danger">{loadingStats ? '...' : stats.activeAlerts}</span>
+            </div>
+            <div className="stat-card" onClick={() => setActivePage('users')} style={{ cursor: 'pointer' }}>
+              <span className="stat-label">Korisnici</span>
+              <span className="stat-value">{loadingStats ? '...' : stats.users}</span>
+            </div>
+          </div>
 
             <div className="admin-sections">
               <div className="admin-card">
                 <h2 className="card-title">Posljednja mjerenja — na čekanju</h2>
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Postaja</th>
-                      <th>Polutant</th>
-                      <th>Vrijednost</th>
-                      <th>Timestamp</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Zenica - Centar</td>
-                      <td>PM2.5</td>
-                      <td className="anomaly">120 µg/m³</td>
-                      <td>2025-05-04 13:00</td>
-                      <td><span className="badge pending">Pending</span></td>
-                    </tr>
-                    <tr>
-                      <td>Kakanj - TE Kakanj</td>
-                      <td>SO2</td>
-                      <td>187 µg/m³</td>
-                      <td>2025-05-04 13:00</td>
-                      <td><span className="badge pending">Pending</span></td>
-                    </tr>
-                    <tr>
-                      <td>Zenica - BH Steel</td>
-                      <td>NO2</td>
-                      <td>78 µg/m³</td>
-                      <td>2025-05-04 13:00</td>
-                      <td><span className="badge pending">Pending</span></td>
-                    </tr>
-                  </tbody>
-                </table>
+                {loadingStats ? <p>Učitavanje...</p> : (
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Postaja</th>
+                        <th>Polutant</th>
+                        <th>Vrijednost</th>
+                        <th>Timestamp</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentMeasurements.length === 0 ? (
+                        <tr><td colSpan={5} style={{ textAlign: 'center', color: '#888' }}>Nema pending mjerenja</td></tr>
+                      ) : recentMeasurements.map(m => (
+                        <tr key={m.measurement_id}>
+                          <td>{m.stations?.station_name ?? '—'}</td>
+                          <td>{m.pollutants?.name ?? '—'}</td>
+                          <td>{m.value} {m.pollutants?.unit ?? ''}</td>
+                          <td>{new Date(m.timestamp).toLocaleString('bs-BA')}</td>
+                          <td><span className="badge pending">Pending</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
 
               <div className="admin-card">
                 <h2 className="card-title">Aktivni alarmi</h2>
-                <ul className="alerts-list">
-                  <li className="alert-item critical">
-                    <span className="alert-level">KRITIČNO</span>
-                    <span className="alert-msg">Zenica - BH Steel: PM2.5 premašio granicu (89 µg/m³)</span>
-                  </li>
-                  <li className="alert-item high">
-                    <span className="alert-level">VISOKO</span>
-                    <span className="alert-msg">Kakanj - TE Kakanj: SO2 premašio granicu (187 µg/m³)</span>
-                  </li>
-                  <li className="alert-item medium">
-                    <span className="alert-level">SREDNJE</span>
-                    <span className="alert-msg">Zenica - Centar: PM10 povišen (68 µg/m³)</span>
-                  </li>
-                </ul>
+                {loadingStats ? <p>Učitavanje...</p> : (
+                  <ul className="alerts-list">
+                    {recentAlerts.length === 0 ? (
+                      <li style={{ color: '#888', fontSize: '13px' }}>Nema aktivnih alarma ✅</li>
+                    ) : recentAlerts.map(a => (
+                      <li key={a.alert_id} className={`alert-item ${a.alert_level}`}>
+                        <span className="alert-level">{a.alert_level.toUpperCase()}</span>
+                        <span className="alert-msg">{a.stations?.station_name}: {a.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           </>
@@ -134,6 +174,7 @@ function AdminDashboard() {
 
         {activePage === 'validation' && <ValidationTable />}
         {activePage === 'stations' && <StationManagement />}
+        {activePage === 'statistics' && <StatisticsCharts />}
         {activePage === 'users' && <UserManagement />}
         {activePage === 'reports' && <div>Izvještaji (TODO)</div>}
         {activePage === 'alerts' && <AlertsPanel />}
