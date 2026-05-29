@@ -8,7 +8,7 @@ const authorizeRoles = require('../middleware/roles');
 require('dotenv').config();
 
 // Allowed roles in the system
-const VALID_ROLES = ['admin', 'data_admin', 'station_manager', 'verifier', 'authority'];
+const VALID_ROLES = ['admin', 'data_admin', 'verifier'];
 
 // POST /api/auth/register — creates a new user with default role 'station_manager'
 router.post('/register', async (req, res) => {
