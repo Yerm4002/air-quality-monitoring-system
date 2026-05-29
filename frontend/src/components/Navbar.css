@@ -85,6 +85,32 @@
   background: rgba(255,255,255,0.28);
 }
 
+.admin-panel-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: rgba(126, 200, 227, 0.18);
+  color: #7ec8e3;
+  border: 1px solid rgba(126, 200, 227, 0.4);
+  border-radius: 4px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  letter-spacing: 0.01em;
+}
+
+.admin-panel-btn:hover {
+  background: rgba(126, 200, 227, 0.32);
+  color: white;
+}
+
+.admin-panel-icon {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
 .nav-button--active {
   border-bottom-color: #7ec8e3 !important;
   color: white !important;

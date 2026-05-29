@@ -1,50 +1,37 @@
-console.log('Login komponenta se renderuje')
-
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { api } from '../api.js'
 import './Login.css'
 
+const ADMIN_ROLES = ['admin', 'data_admin', 'verifier', 'station_manager', 'authority']
+
 function Login() {
-  const [email, setEmail] = useState('')
+  const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [error,    setError]    = useState('')
+  const [loading,  setLoading]  = useState(false)
   const navigate = useNavigate()
- 
+
   const handleLogin = async (e) => {
     e.preventDefault()
     setLoading(true)
     setError('')
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        setError(data.error || 'Greška pri prijavi')
-        setLoading(false)
-        return
-      }
+      const data = await api.post('/api/auth/login', { email, password })
 
       localStorage.setItem('token', data.token)
-      localStorage.setItem('role', data.user.role)
-      localStorage.setItem('user', JSON.stringify(data.user))
+      localStorage.setItem('role',  data.user.role)
+      localStorage.setItem('user',  JSON.stringify(data.user))
+      window.dispatchEvent(new Event('authChange'))
 
-      if (data.user.role === 'admin') {
+      if (ADMIN_ROLES.includes(data.user.role)) {
         navigate('/admin')
-      } else if (data.user.role === 'scientist' || data.user.role === 'worker') {
-        navigate('/validate')
       } else {
         navigate('/')
       }
-
     } catch (err) {
-      setError('Ne mogu se spojiti na server')
+      setError(err.message || 'Greška pri prijavi')
       setLoading(false)
     }
   }
@@ -57,9 +44,7 @@ function Login() {
           <p className="login-sub">Kvaliteta zraka ZDK — Admin panel</p>
         </div>
 
-        {error && (
-          <div className="login-error">{error}</div>
-        )}
+        {error && <div className="login-error">{error}</div>}
 
         <form onSubmit={handleLogin} className="login-form">
           <div className="form-group">
@@ -67,7 +52,7 @@ function Login() {
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={e => setEmail(e.target.value)}
               placeholder="vasa@email.com"
               required
             />
@@ -78,7 +63,7 @@ function Login() {
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
               required
             />
@@ -91,7 +76,6 @@ function Login() {
       </div>
     </div>
   )
-  
 }
 
 export default Login

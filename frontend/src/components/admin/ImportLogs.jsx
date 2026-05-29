@@ -20,7 +20,7 @@ function ImportLogs() {
 
   const filtered = logs.filter(log => {
     const matchStation = filterStation === 'all' || log.stations?.station_name === filterStation
-    const matchDate = !filterDate || log.run_at.startsWith(filterDate)
+    const matchDate = !filterDate || (log.run_at ?? '').startsWith(filterDate)
     return matchStation && matchDate
   })
 
@@ -77,7 +77,7 @@ function ImportLogs() {
       onChange={e => { setFilterDate(e.target.value || ''); setCurrentPage(1) }}
       style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
       <option value="">Godina</option>
-      {[...new Set(logs.map(l => l.run_at.slice(0,4)))].sort().reverse().map(y => (
+      {[...new Set(logs.map(l => (l.run_at ?? '').slice(0,4)).filter(Boolean))].sort().reverse().map(y => (
         <option key={y} value={y}>{y}</option>
       ))}
     </select>
