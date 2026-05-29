@@ -66,14 +66,40 @@ function AdminDashboard() {
         <nav className="sidebar-nav">
           <div className="nav-section-label">GLAVNI MENI</div>
           <ul>
-            <li className={`sidebar-item ${activePage === 'dashboard' ? 'active' : ''}`} onClick={() => setActivePage('dashboard')}>Dashboard</li>
-            <li className={`sidebar-item ${activePage === 'validation' ? 'active' : ''}`} onClick={() => setActivePage('validation')}>Validacija mjerenja</li>
-            <li className={`sidebar-item ${activePage === 'stations' ? 'active' : ''}`} onClick={() => setActivePage('stations')}>Postaje</li>
-            <li className={`sidebar-item ${activePage === 'statistics' ? 'active' : ''}`} onClick={() => setActivePage('statistics')}>Statistike</li>
-            <li className={`sidebar-item ${activePage === 'users' ? 'active' : ''}`} onClick={() => setActivePage('users')}>Korisnici</li>
-            <li className={`sidebar-item ${activePage === 'reports' ? 'active' : ''}`} onClick={() => setActivePage('reports')}>Izvještaji</li>
-            <li className={`sidebar-item ${activePage === 'alerts' ? 'active' : ''}`} onClick={() => setActivePage('alerts')}>Alarmi</li>
-            <li className={`sidebar-item ${activePage === 'documents' ? 'active' : ''}`} onClick={() => setActivePage('documents')}>Dokumenti</li>
+            <li className={`sidebar-item ${activePage === 'dashboard' ? 'active' : ''}`} onClick={() => setActivePage('dashboard')}>
+              Dashboard
+            </li>
+            <li className={`sidebar-item ${activePage === 'validation' ? 'active' : ''}`} onClick={() => setActivePage('validation')}>
+              Validacija mjerenja
+              {stats.pendingMeasurements > 0 && (
+                <span style={{ marginLeft: '8px', background: '#e6a817', color: 'white', borderRadius: '10px', padding: '1px 7px', fontSize: '11px', fontWeight: '700' }}>
+                  {stats.pendingMeasurements}
+                </span>
+              )}
+            </li>
+            <li className={`sidebar-item ${activePage === 'stations' ? 'active' : ''}`} onClick={() => setActivePage('stations')}>
+              Postaje
+            </li>
+            <li className={`sidebar-item ${activePage === 'statistics' ? 'active' : ''}`} onClick={() => setActivePage('statistics')}>
+              Statistike
+            </li>
+            <li className={`sidebar-item ${activePage === 'users' ? 'active' : ''}`} onClick={() => setActivePage('users')}>
+              Korisnici
+            </li>
+            <li className={`sidebar-item ${activePage === 'reports' ? 'active' : ''}`} onClick={() => setActivePage('reports')}>
+              Izvještaji
+            </li>
+            <li className={`sidebar-item ${activePage === 'alerts' ? 'active' : ''}`} onClick={() => setActivePage('alerts')}>
+              Alarmi
+              {stats.activeAlerts > 0 && (
+                <span style={{ marginLeft: '8px', background: '#c0392b', color: 'white', borderRadius: '10px', padding: '1px 7px', fontSize: '11px', fontWeight: '700' }}>
+                  {stats.activeAlerts}
+                </span>
+              )}
+            </li>
+            <li className={`sidebar-item ${activePage === 'documents' ? 'active' : ''}`} onClick={() => setActivePage('documents')}>
+              Dokumenti
+            </li>
           </ul>
         </nav>
         <div className="sidebar-footer">
