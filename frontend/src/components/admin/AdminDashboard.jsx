@@ -7,6 +7,7 @@ import AlertsPanel from './AlertsPanel.jsx'
 import StatisticsCharts from './StatisticsCharts.jsx'
 import UserManagement from './UserManagement.jsx'
 import DocumentsManagement from './DocumentsManagement.jsx'
+import ImportLogs from './ImportLogs.jsx'
 
 function AdminDashboard() {
   const [activePage, setActivePage] = useState('dashboard')
@@ -103,6 +104,9 @@ function AdminDashboard() {
             </li>
             <li className={`sidebar-item ${activePage === 'documents' ? 'active' : ''}`} onClick={() => setActivePage('documents')}>
               Dokumenti
+            </li>
+            <li className={`sidebar-item ${activePage === 'importlogs' ? 'active' : ''}`} onClick={() => setActivePage('importlogs')}>
+              Import logovi
             </li>
           </ul>
         </nav>
@@ -214,6 +218,7 @@ function AdminDashboard() {
         {activePage === 'reports' && <div>Izvještaji (TODO)</div>}
         {activePage === 'alerts' && <AlertsPanel />}
         {activePage === 'documents' && <DocumentsManagement />}
+        {activePage === 'importlogs' && <ImportLogs />}
       </main>
     </div>
   )
