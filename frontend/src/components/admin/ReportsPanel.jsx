@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { api } from '../../api.js'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, BarChart, Bar } from 'recharts'
+
+
 
 const REPORT_TYPES = [
   { key: 'statistical', label: 'Statistički pregled', desc: 'Prosjek, min, max i prekoračenja po danima za odabrani period.' },
@@ -42,6 +44,7 @@ function ReportsPanel() {
   const [pollutantLimit, setPollutantLimit] = useState(null)
   const [generated, setGenerated] = useState(false)
   const [filterError, setFilterError] = useState('')
+  const chartRef = useRef(null)
 
   const isYearly = reportType === 'yearly'
   const isAqi = reportType === 'aqi'
@@ -69,7 +72,7 @@ function ReportsPanel() {
     setDateFrom(range.from)
     setDateTo(range.to)
   }
-
+  <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}> </div>
   const fetchReport = async () => {
     if (!isAqi && (!selectedStation || !selectedPollutant)) {
       setFilterError('Odaberi postaju i polutant prije generisanja izvještaja.')
@@ -148,7 +151,7 @@ function ReportsPanel() {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `izvjestaj_${pollutantName}_${new Date().toISOString().slice(0,10)}.csv`
+    link.download = `izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOString().slice(0,10)}.csv`
     link.click()
   }
 
@@ -156,21 +159,25 @@ function ReportsPanel() {
     if (!data.length) return
     const { jsPDF } = await import('jspdf')
     const { default: autoTable } = await import('jspdf-autotable')
+    const { default: html2canvas } = await import('html2canvas')
+  
     const doc = new jsPDF()
     const stationName = stations.find(s => s.station_id === parseInt(selectedStation))?.station_name || ''
     const pollutantName = pollutants.find(p => p.pollutant_id === parseInt(selectedPollutant))?.name || ''
     const unit = pollutants.find(p => p.pollutant_id === parseInt(selectedPollutant))?.unit || ''
     const user = JSON.parse(localStorage.getItem('user') || '{}')
-
+  
+    // Header
     doc.setFontSize(16); doc.setTextColor(26, 84, 145)
-    doc.text('IZVJEŠTAJ O KVALITETI ZRAKA', 14, 20)
+    doc.text('IZVJESTAJ O KVALITETI ZRAKA', 14, 20)
     doc.setFontSize(10); doc.setTextColor(100)
     doc.text(`Postaja: ${stationName}`, 14, 30)
     doc.text(`Polutant: ${pollutantName} (${unit})`, 14, 36)
     doc.text(`Period: ${dateFrom} — ${dateTo}`, 14, 42)
     doc.text(`Tip: ${currentType?.label}`, 14, 48)
     doc.text(`Generisao: ${user.name || 'Admin'} | ${new Date().toLocaleString('bs-BA')}`, 14, 54)
-
+  
+    // Summary
     if (stats) {
       doc.setFontSize(11); doc.setTextColor(0)
       doc.text('Sažetak:', 14, 64)
@@ -178,28 +185,40 @@ function ReportsPanel() {
       doc.text(`Prosjek: ${stats.avg} ${unit}`, 14, 71)
       doc.text(`Minimum: ${stats.min} ${unit}`, 14, 77)
       doc.text(`Maksimum: ${stats.max} ${unit}`, 14, 83)
-      doc.text(`Prekoračenja: ${stats.exceedances}`, 14, 89)
+      doc.text(`PrekoraCenja: ${stats.exceedances}`, 14, 89)
       doc.text(`Broj perioda: ${stats.count}`, 14, 95)
     }
-
+  
+    // Chart kao slika
+    let chartY = 105
+    if (chartRef.current) {
+      const canvas = await html2canvas(chartRef.current, { scale: 1.5 })
+      const imgData = canvas.toDataURL('image/png')
+      const imgWidth = 180
+      const imgHeight = (canvas.height * imgWidth) / canvas.width
+      doc.addImage(imgData, 'PNG', 14, chartY, imgWidth, imgHeight)
+      chartY += imgHeight + 10
+    }
+  
+    // Tabela
     if (isYearly) {
-      const MONTHS = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar']
+      const MONTHS_FULL = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar']
       autoTable(doc, {
-        startY: 105,
+        startY: chartY,
         head: [['Mjesec', 'Prosjek', 'Min', 'Max']],
-        body: data.map(r => [MONTHS[r.month-1], r.monthly_average, r.monthly_min, r.monthly_max]),
+        body: data.map(r => [MONTHS_FULL[r.month-1], r.monthly_average, r.monthly_min, r.monthly_max]),
         styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
       })
     } else {
       autoTable(doc, {
-        startY: 105,
-        head: [['Datum', 'Prosjek', 'Min', 'Max', 'Prekoračenja']],
+        startY: chartY,
+        head: [['Datum', 'Prosjek', 'Min', 'Max', 'PrekoraCenja']],
         body: data.map(r => [r.date, r.daily_average, r.daily_min, r.daily_max, r.exceedance_count]),
         styles: { fontSize: 9 }, headStyles: { fillColor: [26, 84, 145] },
       })
     }
-
-    doc.save(`izvjestaj_${pollutantName}_${new Date().toISOString().slice(0,10)}.pdf`)
+  
+    doc.save(`izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOString().slice(0,10)}.pdf`)
   }
 
   const MONTHS = ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec']
@@ -231,6 +250,8 @@ function ReportsPanel() {
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {REPORT_TYPES.map(r => (
               <button key={r.key} onClick={() => setReportType(r.key)}
+              onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.9)'}
+                onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}
                 title={r.desc}
                 style={{ padding: '7px 14px', borderRadius: '4px', border: `2px solid ${reportType === r.key ? '#1a5491' : '#ddd'}`, background: reportType === r.key ? '#1a5491' : 'white', color: reportType === r.key ? 'white' : '#333', fontSize: '13px', cursor: 'pointer', fontWeight: reportType === r.key ? '600' : '400' }}>
                 {r.label}
@@ -280,6 +301,8 @@ function ReportsPanel() {
                 <div style={{ display: 'flex', gap: '6px' }}>
                   {QUICK_RANGES.map(r => (
                     <button key={r.days} onClick={() => handleQuickRange(r.days)}
+                      onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.9)'}
+                      onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}
                       style={{ padding: '6px 10px', background: '#f0f4f8', border: '1px solid #ddd', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>
                       {r.label}
                     </button>
@@ -312,11 +335,15 @@ function ReportsPanel() {
             {loading ? 'Generišem...' : '▶ Prikaži'}
           </button>
           <button onClick={handleCSV} disabled={!generated}
+          onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.9)'}
+          onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}
             title={!generated ? 'Prvo prikaži izvještaj' : 'Preuzmi CSV'}
             style={{ padding: '8px 16px', background: generated ? '#27ae60' : '#bdc3c7', color: 'white', border: 'none', borderRadius: '4px', fontSize: '13px', cursor: generated ? 'pointer' : 'not-allowed' }}>
             📥 CSV
           </button>
           <button onClick={handlePDF} disabled={!generated}
+          onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.9)'}
+          onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}
             title={!generated ? 'Prvo prikaži izvještaj' : 'Preuzmi PDF'}
             style={{ padding: '8px 16px', background: generated ? '#c0392b' : '#bdc3c7', color: 'white', border: 'none', borderRadius: '4px', fontSize: '13px', cursor: generated ? 'pointer' : 'not-allowed' }}>
             📄 PDF
@@ -355,43 +382,43 @@ function ReportsPanel() {
             </div>
           )}
 
-          {reportType !== 'exceedances' ? (
-            <div style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
-                {isYearly ? 'Mjesečni pregled' : 'Trend'} — {pollutantName} ({stationName})
-              </h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={isYearly ? 0 : Math.floor(chartData.length / 10)} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Legend />
-                  {pollutantLimit && !isYearly && (
-                    <ReferenceLine y={parseFloat(pollutantLimit)} stroke="#c0392b" strokeDasharray="6 3" label={{ value: `Limit ${pollutantLimit}`, fill: '#c0392b', fontSize: 11 }} />
-                  )}
-                  <Line type="monotone" dataKey="avg" stroke="#1a5491" name="Prosjek" strokeWidth={2} dot={isYearly} />
-                  <Line type="monotone" dataKey="max" stroke="#c0392b" name="Max" strokeWidth={1} dot={false} strokeDasharray="4 4" />
-                  <Line type="monotone" dataKey="min" stroke="#27ae60" name="Min" strokeWidth={1} dot={false} strokeDasharray="4 4" />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
-                Prekoračenja — {pollutantName} ({stationName})
-              </h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={Math.floor(chartData.length / 10)} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="exceedances" fill="#e67e22" name="Prekoračenja" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+{reportType !== 'exceedances' ? (
+  <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+    <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
+      {isYearly ? 'Mjesečni pregled' : 'Trend'} — {pollutantName} ({stationName})
+    </h3>
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={chartData}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={isYearly ? 0 : Math.floor(chartData.length / 10)} />
+        <YAxis tick={{ fontSize: 10 }} />
+        <Tooltip />
+        <Legend />
+        {pollutantLimit && !isYearly && (
+          <ReferenceLine y={parseFloat(pollutantLimit)} stroke="#c0392b" strokeDasharray="6 3" label={{ value: `Limit ${pollutantLimit}`, fill: '#c0392b', fontSize: 11 }} />
+        )}
+        <Line type="monotone" dataKey="avg" stroke="#1a5491" name="Prosjek" strokeWidth={2} dot={isYearly} />
+        <Line type="monotone" dataKey="max" stroke="#c0392b" name="Max" strokeWidth={1} dot={false} strokeDasharray="4 4" />
+        <Line type="monotone" dataKey="min" stroke="#27ae60" name="Min" strokeWidth={1} dot={false} strokeDasharray="4 4" />
+      </LineChart>
+    </ResponsiveContainer>
+  </div>
+) : (
+  <div ref={chartRef} style={{ background: 'white', borderRadius: '8px', padding: '20px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+    <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
+      Prekoračenja — {pollutantName} ({stationName})
+    </h3>
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart data={chartData}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={Math.floor(chartData.length / 10)} />
+        <YAxis tick={{ fontSize: 10 }} />
+        <Tooltip />
+        <Bar dataKey="exceedances" fill="#e67e22" name="Prekoračenja" />
+      </BarChart>
+    </ResponsiveContainer>
+  </div>
+)}
 
           <div style={{ background: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
             <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#2c3e50', marginBottom: '16px' }}>
