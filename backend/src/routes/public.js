@@ -29,7 +29,8 @@ router.get('/aqi', async (req, res) => {
       .from('aqi_values')
       .select('*, stations(station_name, city)')
       .order('station_id', { ascending: true })
-      .order('timestamp', { ascending: false });
+      .order('timestamp', { ascending: false })
+      .limit(5000);
 
     if (error) throw error;
 

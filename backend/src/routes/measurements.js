@@ -100,5 +100,34 @@ router.put('/:id/validate', authenticateToken, authorizeRoles('admin', 'verifier
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
+// GET /api/measurements/pending — returns all pending measurements
+router.get('/pending', authenticateToken, authorizeRoles('admin', 'verifier', 'data_admin'), async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('measurements')
+      .select('*, stations(station_name), pollutants(name, unit)')
+      .eq('validation_status', 'pending')
+      .order('timestamp', { ascending: false })
+      .limit(5000)
 
+    if (error) throw error;
+    res.json({ measurements: data })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: 'Greška na serveru' })
+  }
+});
+router.get('/pending/count', authenticateToken, authorizeRoles('admin', 'verifier', 'data_admin'), async (req, res) => {
+  try {
+    const { count, error } = await supabase
+      .from('measurements')
+      .select('*', { count: 'exact', head: true })
+      .eq('validation_status', 'pending')
+
+    if (error) throw error
+    res.json({ count })
+  } catch (err) {
+    res.status(500).json({ error: 'Greška na serveru' })
+  }
+})
 module.exports = router;
