@@ -182,17 +182,19 @@ function AlertsPanel() {
                   </div>
                 </div>
 
-                {(role === 'admin' || role === 'data_admin') && (
+                {(role === 'admin' || role === 'data_admin' || role === 'verifier') && (
                   <div style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
+                    {(role === 'admin' || role === 'data_admin') && (
                     <button onClick={() => handleResolve(a.alert_id)}
                       style={{ padding: '5px 12px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>
                       ✓ Potvrdi
                     </button>
-                    <button onClick={() => handleEscalate(a.alert_id)}
-                      disabled={mailSent[a.alert_id]}
-                      style={{ padding: '5px 12px', background: mailSent[a.alert_id] ? '#95a5a6' : '#1a5491', color: 'white', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: mailSent[a.alert_id] ? 'default' : 'pointer' }}>
-                      {mailSent[a.alert_id] ? '✓ Poslano' : '✉ Obavijesti'}
-                    </button>
+                  )}
+                  <button onClick={() => handleEscalate(a.alert_id)}
+                    disabled={mailSent[a.alert_id]}
+                    style={{ padding: '5px 12px', background: mailSent[a.alert_id] ? '#95a5a6' : '#1a5491', color: 'white', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: mailSent[a.alert_id] ? 'default' : 'pointer' }}>
+                    {mailSent[a.alert_id] ? '✓ Poslano' : '✉ Obavijesti'}
+                  </button>
                   </div>
                 )}
               </div>

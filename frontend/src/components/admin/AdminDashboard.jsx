@@ -39,6 +39,10 @@ function AdminDashboard() {
         const stations = stationsData.stations || []
         const alerts = alertsData.alerts || []
         const users = usersData.users || []
+        const userRole = localStorage.getItem('role')
+        const isAdmin = userRole === 'admin'
+        const isDataAdmin = userRole === 'data_admin'
+        const isVerifier = userRole === 'verifier'
     
         setStats({
           activeStations: stations.filter(s => s.status === 'active').length,
@@ -81,22 +85,28 @@ function AdminDashboard() {
               Validacija mjerenja
               {stats.pendingMeasurements > 0 && (
                 <span style={{ marginLeft: '8px', background: '#e6a817', color: 'white', borderRadius: '10px', padding: '1px 7px', fontSize: '11px', fontWeight: '700' }}>
-               {stats.pendingMeasurements > 100 ? '100+' : stats.pendingMeasurements}
-              </span>
+                  {stats.pendingMeasurements > 100 ? '100+' : stats.pendingMeasurements}
+                </span>
               )}
             </li>
             <li className={`sidebar-item ${activePage === 'stations' ? 'active' : ''}`} onClick={() => setActivePage('stations')}>
               Postaje
             </li>
-            <li className={`sidebar-item ${activePage === 'statistics' ? 'active' : ''}`} onClick={() => setActivePage('statistics')}>
-              Statistike
-            </li>
-            <li className={`sidebar-item ${activePage === 'users' ? 'active' : ''}`} onClick={() => setActivePage('users')}>
-              Korisnici
-            </li>
-            <li className={`sidebar-item ${activePage === 'reports' ? 'active' : ''}`} onClick={() => setActivePage('reports')}>
-              Izvještaji
-            </li>
+            {(isAdmin || isDataAdmin) && (
+              <li className={`sidebar-item ${activePage === 'statistics' ? 'active' : ''}`} onClick={() => setActivePage('statistics')}>
+                Statistike
+              </li>
+            )}
+            {isAdmin && (
+              <li className={`sidebar-item ${activePage === 'users' ? 'active' : ''}`} onClick={() => setActivePage('users')}>
+                Korisnici
+              </li>
+            )}
+            {(isAdmin || isDataAdmin) && (
+              <li className={`sidebar-item ${activePage === 'reports' ? 'active' : ''}`} onClick={() => setActivePage('reports')}>
+                Izvještaji
+              </li>
+            )}
             <li className={`sidebar-item ${activePage === 'alerts' ? 'active' : ''}`} onClick={() => setActivePage('alerts')}>
               Alarmi
               {stats.activeAlerts > 0 && (
@@ -105,9 +115,11 @@ function AdminDashboard() {
                 </span>
               )}
             </li>
-            <li className={`sidebar-item ${activePage === 'documents' ? 'active' : ''}`} onClick={() => setActivePage('documents')}>
-              Dokumenti
-            </li>
+            {(isAdmin || isDataAdmin) && (
+              <li className={`sidebar-item ${activePage === 'documents' ? 'active' : ''}`} onClick={() => setActivePage('documents')}>
+                Dokumenti
+              </li>
+            )}
             <li className={`sidebar-item ${activePage === 'importlogs' ? 'active' : ''}`} onClick={() => setActivePage('importlogs')}>
               Import logovi
             </li>
