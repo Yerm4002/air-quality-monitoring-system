@@ -287,7 +287,7 @@ function DataTable({ rows, dataType, pollutant }) {
           ? <tr><td colSpan="5" className="empty-cell">Nema podataka.</td></tr>
           : rows.map((r, i) => {
               const badge = aqiBadge(r.avg, pollutant.key)
-              const month = parseInt(r.label.split('-')[1], 10) - 1
+              const month = parseInt(r.label.split('.')[1], 10) - 1
               const rowStyle = r.exceeds ? {} : { background: MONTH_ROW_COLORS[month] }
               return (
                 <tr key={i} className={`station-row ${r.exceeds ? 'row--exceeds' : ''}`} style={rowStyle}>
