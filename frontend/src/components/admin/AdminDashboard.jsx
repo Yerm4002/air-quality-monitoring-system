@@ -163,19 +163,27 @@ function AdminDashboard() {
             </div>
 
             <div className="stats-grid">
-            <div className="stat-card" onClick={() => setActivePage('stations')} style={{ cursor: 'pointer' }}>
+            <div className="stat-card" onClick={() => setActivePage('stations')} style={{ cursor: 'pointer' }}
+              onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.95)'}
+              onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}>
               <span className="stat-label">Aktivne postaje</span>
               <span className="stat-value">{loadingStats ? '...' : stats.activeStations}</span>
             </div>
-            <div className="stat-card" onClick={() => setActivePage('validation')} style={{ cursor: 'pointer' }}>
+            <div className="stat-card" onClick={() => setActivePage('validation')} style={{ cursor: 'pointer' }}
+              onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.95)'}
+              onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}>
               <span className="stat-label">Pending mjerenja</span>
               <span className="stat-value pending">{loadingStats ? '...' : stats.pendingMeasurements}</span>
             </div>
-            <div className="stat-card" onClick={() => setActivePage('alerts')} style={{ cursor: 'pointer' }}>
-              <span className="stat-label">Aktivni alarmi</span>
+            <div className="stat-card" onClick={() => setActivePage('alerts')} style={{ cursor: 'pointer' }}
+              onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.95)'}
+              onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}>
+              <span className="stat-label">Alarmi</span>
               <span className="stat-value danger">{loadingStats ? '...' : stats.activeAlerts}</span>
             </div>
-            <div className="stat-card" onClick={() => setActivePage('users')} style={{ cursor: 'pointer' }}>
+            <div className="stat-card" onClick={() => setActivePage('users')} style={{ cursor: 'pointer' }}
+              onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.95)'}
+              onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}>
               <span className="stat-label">Korisnici</span>
               <span className="stat-value">{loadingStats ? '...' : stats.users}</span>
             </div>

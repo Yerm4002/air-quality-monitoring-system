@@ -112,7 +112,7 @@ function AlertsPanel() {
 
   return (
     <div>
-      <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#1a5491', marginBottom: '4px' }}>
+      <h2 style={{ fontSize: '15px', fontWeight: '500', color: '#1a5491', marginBottom: '4px' }}>
         Aktivni alarmi ({allAlerts.length})
       </h2>
       <p style={{ fontSize: '13px', color: '#666', marginBottom: '16px' }}>
