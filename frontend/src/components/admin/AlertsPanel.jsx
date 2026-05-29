@@ -82,7 +82,8 @@ function AlertsPanel() {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `alarmi_${Date.now()}.csv`
+    const today = new Date().toISOString().slice(0,10)
+    link.download = `alarmi_${today}.csv`
     link.click()
   }
 
