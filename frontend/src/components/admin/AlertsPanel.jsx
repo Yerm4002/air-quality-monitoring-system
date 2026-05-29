@@ -13,6 +13,7 @@ function AlertsPanel() {
   const [mailSent, setMailSent] = useState({})
   const itemsPerPage = 15
   const role = localStorage.getItem('role')
+  const [bulkLoading, setBulkLoading] = useState(false)
 
   useEffect(() => {
     Promise.all([
@@ -44,6 +45,16 @@ function AlertsPanel() {
     const matchPollutant = filterPollutant === 'all' || a.pollutants?.name === filterPollutant
     return matchLevel && matchStation && matchPollutant
   })
+
+  const handleBulkResolve = async () => {
+    if (!window.confirm(`Potvrditi svih ${filtered.length} prikazanih alarma?`)) return
+    setBulkLoading(true)
+    for (const a of filtered) {
+      await api.put(`/api/alerts/${a.alert_id}/resolve`).catch(() => {})
+    }
+    setAllAlerts(prev => prev.filter(a => !filtered.find(f => f.alert_id === a.alert_id)))
+    setBulkLoading(false)
+  }
 
   filtered = [...filtered].sort((a, b) => {
     return sortBy === 'newest'
@@ -112,7 +123,9 @@ function AlertsPanel() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
         {[['critical','#fdecea','#c0392b','KRITIČNO'],['high','#fff3e0','#e67e22','VISOKO'],['medium','#fffde7','#f39c12','SREDNJE'],['low','#e8f5e9','#27ae60','NISKO']].map(([level, bg, color, label]) => (
           <div key={level} onClick={() => { setFilterLevel(filterLevel === level ? 'all' : level); setCurrentPage(1) }}
-            style={{ background: bg, padding: '12px', borderRadius: '6px', textAlign: 'center', cursor: 'pointer', border: filterLevel === level ? `2px solid ${color}` : '2px solid transparent' }}>
+          style={{ background: bg, padding: '12px', borderRadius: '6px', textAlign: 'center', cursor: 'pointer', border: filterLevel === level ? `2px solid ${color}` : '2px solid transparent', transition: 'filter 0.15s' }}
+            onMouseEnter={e => e.currentTarget.style.filter = 'brightness(0.92)'}
+            onMouseLeave={e => e.currentTarget.style.filter = 'brightness(1)'}>
             <div style={{ fontSize: '11px', color, fontWeight: '600' }}>{label}</div>
             <div style={{ fontSize: '20px', fontWeight: '700', color }}>{getLevelCount(level)}</div>
           </div>
@@ -120,40 +133,46 @@ function AlertsPanel() {
       </div>
 
       {/* Filteri */}
-      <div style={{ background: 'white', borderRadius: '8px', padding: '16px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr auto', gap: '12px', alignItems: 'flex-end' }}>
-          <div>
-            <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Postaja</label>
-            <select value={filterStation} onChange={e => { setFilterStation(e.target.value); setCurrentPage(1) }}
-              style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
-              <option value="all">Sve postaje</option>
-              {stations.map(s => <option key={s.id} value={String(s.id)}>{s.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Polutant</label>
-            <select value={filterPollutant} onChange={e => { setFilterPollutant(e.target.value); setCurrentPage(1) }}
-              style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
-              <option value="all">Svi polutanti</option>
-              {pollutants.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </div>
-          <div>
-            <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Sortiraj</label>
-            <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-              style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
-              <option value="newest">Najnoviji prvo</option>
-              <option value="oldest">Najstariji prvo</option>
-            </select>
-          </div>
-          <div style={{ fontSize: '12px', color: '#666', paddingBottom: '6px' }}>
-            Prikazano: {displayed.length} od {filtered.length}
-          </div>
+      <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <div>
+          <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Postaja</label>
+          <select value={filterStation} onChange={e => { setFilterStation(e.target.value); setCurrentPage(1) }}
+            style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+            <option value="all">Sve postaje</option>
+            {stations.map(s => <option key={s.id} value={String(s.id)}>{s.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Polutant</label>
+          <select value={filterPollutant} onChange={e => { setFilterPollutant(e.target.value); setCurrentPage(1) }}
+            style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+            <option value="all">Svi polutanti</option>
+            {pollutants.map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Sortiraj</label>
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)}
+            style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+            <option value="newest">Najnoviji prvo</option>
+            <option value="oldest">Najstariji prvo</option>
+          </select>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
           <button onClick={handleExport}
             style={{ padding: '6px 12px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
             📥 CSV
           </button>
+          {(role === 'admin' || role === 'data_admin') && (
+            <button onClick={handleBulkResolve} disabled={bulkLoading}
+              style={{ padding: '6px 12px', background: bulkLoading ? '#95a5a6' : '#1a5491', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
+              {bulkLoading ? 'Potvrđujem...' : '✓ Potvrdi sve'}
+            </button>
+          )}
         </div>
+      </div>
+      <div style={{ marginTop: '8px', fontSize: '12px', color: '#666' }}>
+        Prikazano: {displayed.length} od {filtered.length}
       </div>
 
       {/* Lista alarma */}
