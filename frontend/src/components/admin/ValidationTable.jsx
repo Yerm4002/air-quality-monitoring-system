@@ -32,6 +32,14 @@ function ValidationTable() {
   const [rejectNote, setRejectNote] = useState('')
   const [rejectTarget, setRejectTarget] = useState(null)
   const [approvedId, setApprovedId] = useState(null)
+  const [pendingCount, setPendingCount] = useState(0)
+  const [sortOrder, setSortOrder] = useState('newest')
+
+    useEffect(() => {
+      api.get('/api/measurements/pending/count')
+        .then(data => setPendingCount(data.count))
+        .catch(() => {})
+    }, [])
 
   useEffect(() => {
     setLoading(true)
@@ -47,8 +55,29 @@ function ValidationTable() {
     return (filterStation === 'All' || m.station === filterStation) &&
            (filterPollutant === 'All' || m.pollutant === filterPollutant) &&
            (filterStatus === 'all' || m.status === filterStatus)
+  }).sort((a, b) => {
+    return sortOrder === 'newest'
+      ? new Date(b.timestamp) - new Date(a.timestamp)
+      : new Date(a.timestamp) - new Date(b.timestamp)
   })
-
+  const handleBulkApprove = async () => {
+    if (!window.confirm(`Prihvatiti svih ${filtered.filter(m => m.status === 'pending').length} pending mjerenja?`)) return
+    const pending = filtered.filter(m => m.status === 'pending')
+    for (const m of pending) {
+      await api.put(`/api/measurements/${m.id}/validate`, { validation_status: 'accepted' }).catch(() => {})
+    }
+    setMeasurements(prev => prev.map(m => pending.find(p => p.id === m.id) ? { ...m, status: 'accepted' } : m))
+  }
+  
+  const handleBulkReject = async () => {
+    const note = window.prompt('Razlog odbijanja za sva mjerenja (obavezno):')
+    if (!note?.trim()) return
+    const pending = filtered.filter(m => m.status === 'pending')
+    for (const m of pending) {
+      await api.put(`/api/measurements/${m.id}/validate`, { validation_status: 'rejected' }).catch(() => {})
+    }
+    setMeasurements(prev => prev.map(m => pending.find(p => p.id === m.id) ? { ...m, status: 'rejected' } : m))
+  }
   const totalPages = Math.ceil(filtered.length / itemsPerPage)
   const displayed = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
@@ -113,9 +142,7 @@ function ValidationTable() {
 
   return (
     <div>
-      <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#1a5491', marginBottom: '4px' }}>
-        Validacija mjerenja
-      </h2>
+      
       <p style={{ fontSize: '13px', color: '#666', marginBottom: '16px' }}>
         Pregled mjerenja koja čekaju validaciju. Prihvati, odbaci ili koriguj vrijednosti.
       </p>
@@ -124,7 +151,7 @@ function ValidationTable() {
       <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
         <div style={{ background: 'white', borderRadius: '8px', padding: '10px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', textAlign: 'center' }}>
           <div style={{ fontSize: '11px', color: '#888' }}>UKUPNO PENDING</div>
-          <div style={{ fontSize: '22px', fontWeight: '700', color: '#1a5491' }}>{measurements.filter(m => m.status === 'pending').length}</div>
+          <div style={{ fontSize: '22px', fontWeight: '700', color: '#1a5491' }}>{pendingCount}</div>
         </div>
         <div style={{ background: 'white', borderRadius: '8px', padding: '10px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', textAlign: 'center' }}>
           <div style={{ fontSize: '11px', color: '#155724' }}>PRIHVAĆENO</div>
@@ -164,6 +191,24 @@ function ValidationTable() {
         </div>
         <div style={{ fontSize: '12px', color: '#666', paddingBottom: '6px' }}>
           Prikazano: {displayed.length} od {filtered.length}
+        </div>
+        <div>
+          <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Sortiraj</label>
+          <select value={sortOrder} onChange={e => setSortOrder(e.target.value)}
+            style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+            <option value="newest">Najnoviji prvo</option>
+            <option value="oldest">Najstariji prvo</option>
+          </select>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+          <button onClick={handleBulkApprove}
+            style={{ padding: '6px 12px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
+            ✓ Prihvati sve
+          </button>
+          <button onClick={handleBulkReject}
+            style={{ padding: '6px 12px', background: '#c0392b', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
+            ✕ Odbaci sve
+          </button>
         </div>
       </div>
 
