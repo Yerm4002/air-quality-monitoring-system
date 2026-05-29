@@ -27,6 +27,8 @@ async function collectLatestReadings() {
   let rowsInserted = 0;
   let runStatus = 'success';
   let errorMessage = null;
+  let inserts = [];
+  let alerts = [];
 
   try {
     const content = fs.readFileSync(FILE_PATH, 'utf-8');
@@ -42,8 +44,7 @@ async function collectLatestReadings() {
       pollutants.map(p => [p.name, { id: p.pollutant_id, limit: parseFloat(p.limit_value) }])
     );
 
-    const inserts = [];
-    const alerts  = [];
+    
 
     for (const line of dataLines) {
       const [station_name, pollutant_name, value] = line.split(',').map(v => v?.trim());
@@ -123,13 +124,31 @@ async function collectLatestReadings() {
   }
 
   // Write a log entry to the collector_logs table so admins can review import history
-  const { error: logError } = await supabase.from('collector_logs').insert({
-    run_at: timestamp,
-    rows_inserted: rowsInserted,
-    status: runStatus,
-    error_message: errorMessage
-  });
-  if (logError) console.warn('[Collector] Nije moguće zapisati log:', logError.message);
+  const uniqueStationIds = [...new Set(inserts.map(r => r.station_id))];
+
+  for (const stationId of uniqueStationIds) {
+    const stationRows = inserts.filter(r => r.station_id === stationId).length;
+    await supabase.from('collector_logs').insert({
+      run_at: timestamp,
+      rows_inserted: stationRows,
+      status: runStatus,
+      error_message: errorMessage,
+      station_id: stationId
+    });
+  }
+
+  if (uniqueStationIds.length === 0) {
+    await supabase.from('collector_logs').insert({
+      run_at: timestamp,
+      rows_inserted: 0,
+      status: runStatus,
+      error_message: errorMessage,
+      station_id: null
+    });
+  }
+
+  
+  
 }
 
 // Starts the collector and schedules it to run every hour.
