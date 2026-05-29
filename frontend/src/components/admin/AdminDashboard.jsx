@@ -25,33 +25,36 @@ function AdminDashboard() {
   useEffect(() => {
     if (activePage !== 'dashboard') return
   
-    const fetchData = () => {
+    const fetchData = async () => {
       setLoadingStats(true)
-      Promise.all([
-        api.get('/api/stations'),
-        api.get('/api/measurements'),
-        api.get('/api/alerts/unresolved'),
-        api.get('/api/users'),
-      ]).then(([stationsData, measurementsData, alertsData, usersData]) => {
+      try {
+        const [stationsData, countData, alertsData, usersData, measurementsData] = await Promise.all([
+          api.get('/api/stations'),
+          api.get('/api/measurements/pending/count'),
+          api.get('/api/alerts/unresolved'),
+          api.get('/api/users'),
+          api.get('/api/measurements'),
+        ])
+    
         const stations = stationsData.stations || []
-        const measurements = measurementsData.measurements || []
         const alerts = alertsData.alerts || []
         const users = usersData.users || []
-  
+    
         setStats({
           activeStations: stations.filter(s => s.status === 'active').length,
-          pendingMeasurements: measurements.filter(m => m.validation_status === 'pending').length,
+          pendingMeasurements: countData.count || 0,
           activeAlerts: alerts.length,
           users: users.length,
         })
-  
-        setRecentMeasurements(measurements.filter(m => m.validation_status === 'pending').slice(0, 5))
+    
+        setRecentMeasurements((measurementsData.measurements || []).filter(m => m.validation_status === 'pending').slice(0, 5))
         setRecentAlerts(alerts.slice(0, 3))
-      }).catch(err => console.error('Dashboard greška:', err))
-      .finally(() => {
+      } catch (err) {
+        console.error('Dashboard greška:', err)
+      } finally {
         setLoadingStats(false)
         setLastUpdated(new Date().toLocaleTimeString('bs-BA'))
-      })
+      }
     }
   
     fetchData()
@@ -78,8 +81,8 @@ function AdminDashboard() {
               Validacija mjerenja
               {stats.pendingMeasurements > 0 && (
                 <span style={{ marginLeft: '8px', background: '#e6a817', color: 'white', borderRadius: '10px', padding: '1px 7px', fontSize: '11px', fontWeight: '700' }}>
-                  {stats.pendingMeasurements}
-                </span>
+               {stats.pendingMeasurements > 100 ? '100+' : stats.pendingMeasurements}
+              </span>
               )}
             </li>
             <li className={`sidebar-item ${activePage === 'stations' ? 'active' : ''}`} onClick={() => setActivePage('stations')}>
@@ -98,7 +101,7 @@ function AdminDashboard() {
               Alarmi
               {stats.activeAlerts > 0 && (
                 <span style={{ marginLeft: '8px', background: '#c0392b', color: 'white', borderRadius: '10px', padding: '1px 7px', fontSize: '11px', fontWeight: '700' }}>
-                  {stats.activeAlerts}
+                  {stats.activeAlerts > 100 ? '100+' : stats.activeAlerts}
                 </span>
               )}
             </li>
