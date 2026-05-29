@@ -21,6 +21,23 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
+// GET /api/measurements/validations — full validation history, newest first; admin and verifier only
+// NOTE: must be before /station/:stationId and /:id routes to avoid param conflict
+router.get('/validations', authenticateToken, authorizeRoles('admin', 'verifier'), async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('validations')
+      .select('*, measurements(measurement_id, value, timestamp, stations(station_name, city), pollutants(name, unit)), users(name, email)')
+      .order('validation_time', { ascending: false });
+
+    if (error) throw error;
+    res.json({ validations: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
 // GET /api/measurements/station/:stationId — returns the 100 most recent measurements for one station
 router.get('/station/:stationId', authenticateToken, async (req, res) => {
   try {
@@ -33,6 +50,23 @@ router.get('/station/:stationId', authenticateToken, async (req, res) => {
 
     if (error) throw error;
     res.json({ measurements: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+
+// GET /api/measurements/:id/validation — validation record for a specific measurement; admin and verifier only
+router.get('/:id/validation', authenticateToken, authorizeRoles('admin', 'verifier'), async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('validations')
+      .select('*, measurements(measurement_id, value, timestamp, stations(station_name, city), pollutants(name, unit)), users(name, email)')
+      .eq('measurement_id', req.params.id)
+      .single();
+
+    if (error || !data) return res.status(404).json({ error: 'Validacija nije pronađena' });
+    res.json({ validation: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
@@ -61,8 +95,6 @@ router.post('/', authenticateToken, authorizeRoles('admin', 'data_admin'), async
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
-
-
 
 // PUT /api/measurements/:id/validate — sets validation status to 'accepted' or 'rejected'
 // Also writes a record to the validations audit table with the reviewer's identity
