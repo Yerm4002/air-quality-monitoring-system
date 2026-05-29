@@ -67,6 +67,10 @@ function AdminDashboard() {
   }, [activePage])
 
   const user = JSON.parse(localStorage.getItem('user') || '{}')
+  const userRole = localStorage.getItem('role')
+  const isAdmin = userRole === 'admin'
+  const isDataAdmin = userRole === 'data_admin'
+  const isVerifier = userRole === 'verifier'
 
   return (
     <div className="admin-layout">
