@@ -31,6 +31,7 @@ function ValidationTable() {
   const [rejectModalOpen, setRejectModalOpen] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
   const [rejectTarget, setRejectTarget] = useState(null)
+  const [approvedId, setApprovedId] = useState(null)
 
   useEffect(() => {
     setLoading(true)
@@ -52,9 +53,10 @@ function ValidationTable() {
   const displayed = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
   const handleApprove = async (id) => {
-    if (!window.confirm('Jeste li sigurni da želite prihvatiti ovo mjerenje?')) return
     try {
       await api.put(`/api/measurements/${id}/validate`, { validation_status: 'accepted' })
+      setApprovedId(id)
+      setTimeout(() => setApprovedId(null), 1000)
       setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'accepted' } : m))
     } catch { alert('Greška pri prihvatanju mjerenja') }
   }
@@ -199,12 +201,16 @@ function ValidationTable() {
                   {m.status === 'pending' && (
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <button onClick={() => handleApprove(m.id)}
+                        onMouseDown={e => e.currentTarget.style.opacity = '0.6'}
+                        onMouseUp={e => e.currentTarget.style.opacity = '1'}
                         style={{ padding: '5px 10px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
                         Prihvati
                       </button>
                       <button onClick={() => { setRejectTarget(m); setRejectNote(''); setRejectModalOpen(true) }}
-                        style={{ padding: '5px 10px', background: '#c0392b', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
-                        Odbaci
+                      onMouseDown={e => e.currentTarget.style.opacity = '0.6'}
+                      onMouseUp={e => e.currentTarget.style.opacity = '1'}
+                      style={{ padding: '5px 10px', background: '#c0392b', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
+                      Odbaci
                       </button>
                       {canCorrect && (
                         <button onClick={() => handleOpenModal(m)}
