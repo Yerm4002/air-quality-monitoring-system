@@ -19,6 +19,7 @@ function AdminDashboard() {
   const [recentMeasurements, setRecentMeasurements] = useState([])
   const [recentAlerts, setRecentAlerts] = useState([])
   const [loadingStats, setLoadingStats] = useState(true)
+  const [lastUpdated, setLastUpdated] = useState(null)
 
   useEffect(() => {
     if (activePage !== 'dashboard') return
@@ -46,13 +47,16 @@ function AdminDashboard() {
         setRecentMeasurements(measurements.filter(m => m.validation_status === 'pending').slice(0, 5))
         setRecentAlerts(alerts.slice(0, 3))
       }).catch(err => console.error('Dashboard greška:', err))
-        .finally(() => setLoadingStats(false))
+      .finally(() => {
+        setLoadingStats(false)
+        setLastUpdated(new Date().toLocaleTimeString('bs-BA'))
+      })
     }
   
     fetchData()
-    const interval = setInterval(fetchData, 5 * 60 * 1000) // svakih 5 minuta
+    const interval = setInterval(fetchData, 5 * 60 * 1000)
     return () => clearInterval(interval)
-      }, [activePage])
+  }, [activePage])
 
   const user = JSON.parse(localStorage.getItem('user') || '{}')
 
@@ -127,7 +131,12 @@ function AdminDashboard() {
 
         {activePage === 'dashboard' && (
           <>
-            
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <span style={{ fontSize: '12px', color: '#888' }}>
+                {lastUpdated ? `Posljednje ažuriranje: ${lastUpdated}` : ''}
+              </span>
+              <span style={{ fontSize: '12px', color: '#888' }}>Auto-refresh: svakih 5 min</span>
+            </div>
 
             <div className="stats-grid">
             <div className="stat-card" onClick={() => setActivePage('stations')} style={{ cursor: 'pointer' }}>
