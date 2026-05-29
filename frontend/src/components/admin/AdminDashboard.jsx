@@ -8,6 +8,7 @@ import StatisticsCharts from './StatisticsCharts.jsx'
 import UserManagement from './UserManagement.jsx'
 import DocumentsManagement from './DocumentsManagement.jsx'
 import ImportLogs from './ImportLogs.jsx'
+import ReportsPanel from './ReportsPanel.jsx'
 
 function AdminDashboard() {
   const [activePage, setActivePage] = useState('dashboard')
@@ -234,7 +235,7 @@ function AdminDashboard() {
         {activePage === 'stations' && <StationManagement />}
         {activePage === 'statistics' && <StatisticsCharts />}
         {activePage === 'users' && <UserManagement />}
-        {activePage === 'reports' && <div>Izvještaji (TODO)</div>}
+        {activePage === 'reports' && <ReportsPanel />}
         {activePage === 'alerts' && <AlertsPanel />}
         {activePage === 'documents' && <DocumentsManagement />}
         {activePage === 'importlogs' && <ImportLogs />}
