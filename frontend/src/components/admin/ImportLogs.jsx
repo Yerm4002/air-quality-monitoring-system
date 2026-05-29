@@ -17,6 +17,7 @@ function ImportLogs() {
 
   return (
     <div>
+      
       <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#1a5491', marginBottom: '20px' }}>
         Import logovi
       </h2>
@@ -24,6 +25,7 @@ function ImportLogs() {
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
           <thead>
             <tr style={{ background: '#f4f6f9' }}>
+              <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Postaja</th>
               <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Datum i vrijeme</th>
               <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Redova upisano</th>
               <th style={{ padding: '10px', textAlign: 'left', borderBottom: '1px solid #e0e0e0' }}>Status</th>
@@ -32,9 +34,10 @@ function ImportLogs() {
           </thead>
           <tbody>
             {logs.length === 0 ? (
-              <tr><td colSpan={4} style={{ textAlign: 'center', color: '#888', padding: '20px' }}>Nema logova</td></tr>
+              <tr><td colSpan={5} style={{ textAlign: 'center', color: '#888', padding: '20px' }}>Nema logova</td></tr>
             ) : logs.map(log => (
-              <tr key={log.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
+              <tr key={log.log_id} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                <td style={{ padding: '10px' }}>{log.stations?.station_name ?? '—'}</td>
                 <td style={{ padding: '10px' }}>{new Date(log.run_at).toLocaleString('bs-BA')}</td>
                 <td style={{ padding: '10px' }}>{log.rows_inserted}</td>
                 <td style={{ padding: '10px' }}>

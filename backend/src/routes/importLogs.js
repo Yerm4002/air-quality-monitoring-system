@@ -8,11 +8,10 @@ const authorizeRoles = require('../middleware/roles');
 router.get('/', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('collector_logs')
-      .select('*')
-      .order('run_at', { ascending: false })
-      .limit(100);
-
+  .from('collector_logs')
+  .select('*, stations(station_name, city)')
+  .order('run_at', { ascending: false })
+  .limit(100);
     if (error) throw error;
     res.json({ logs: data });
   } catch (err) {
