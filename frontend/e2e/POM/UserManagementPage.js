@@ -8,9 +8,9 @@ export class UserManagementPage {
 
     this.roleSelect  = page.locator('select')
 
-    this.editButton   = (rowLocator) => rowLocator.locator('button', { hasText: 'Izmijeni' })
-    this.saveButton   = (rowLocator) => rowLocator.locator('button', { hasText: 'Sačuvaj' })
-    this.cancelButton = (rowLocator) => rowLocator.locator('button', { hasText: 'Otkaži' })
+    this.editButton   = (rowLocator) => rowLocator.locator('button', { hasText: 'Promijeni ulogu' })
+    this.saveButton   = (rowLocator) => rowLocator.locator('button', { hasText: 'Spremi' })
+    this.cancelButton = (rowLocator) => rowLocator.locator('button', { hasText: 'Odustani' })
     this.deleteButton = (rowLocator) => rowLocator.locator('button', { hasText: 'Obriši' })
   }
 
