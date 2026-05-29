@@ -25,7 +25,7 @@ export class ValidationPage {
     this.correctionNoteInput = page.locator('textarea, input[placeholder*="bilješka"], input[placeholder*="napomena"]')
     this.confirmCorrectBtn  = page.locator('button', { hasText: /Potvrdi|Sačuvaj/i })
 
-    this.rejectModal    = page.locator('[role="dialog"], .modal').nth(1)
+    this.rejectModal    = page.locator('h3', { hasText: 'Odbacivanje mjerenja' })
     this.rejectNoteInput = page.locator('textarea').first()
     this.confirmRejectBtn = page.locator('button', { hasText: /Odbaci/i }).last()
 

@@ -50,6 +50,6 @@ test.describe('Naslovna stranica', () => {
     const home = new HomePage(page)
     await home.stationRows.first().waitFor({ timeout: 10000 })
     await home.stationRows.first().click()
-    await expect(page.locator('.station-panel')).toBeVisible({ timeout: 5000 })
+    await expect(page.locator('.sp-backdrop')).toBeVisible({ timeout: 5000 })
   })
 })

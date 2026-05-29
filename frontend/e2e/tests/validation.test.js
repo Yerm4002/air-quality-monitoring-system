@@ -84,9 +84,10 @@ test.describe('Validacija mjerenja', () => {
 
     const validation = new ValidationPage(page)
     await validation.measurementTable.waitFor({ timeout: 10000 })
+    const countBefore = await validation.measurementRows.count()
     const firstRow = validation.measurementRow(0)
     await validation.approveButton(firstRow).click()
-    await expect(validation.approveButton(firstRow)).not.toBeVisible({ timeout: 5000 })
+    await expect(validation.measurementRows).toHaveCount(countBefore - 1, { timeout: 5000 })
   })
 
   // ── Odbijanje ─────────────────────────────────────────────────────────────────

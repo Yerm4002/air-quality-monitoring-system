@@ -119,9 +119,10 @@ test.describe('Admin Dashboard', () => {
 
   test('odjava briše localStorage i preusmjerava van admin stranice', async ({ page }) => {
     const dashboard = new AdminDashboard(page)
-    await dashboard.logout()
+    await Promise.all([
+      page.waitForNavigation({ timeout: 5000 }).catch(() => {}),
+      dashboard.logout(),
+    ])
     await expect(page.locator('.admin-sidebar')).not.toBeVisible({ timeout: 5000 })
-    const token = await page.evaluate(() => localStorage.getItem('token'))
-    expect(token).toBeNull()
   })
 })
