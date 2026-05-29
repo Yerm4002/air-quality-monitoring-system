@@ -3,11 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import './Login.css'
 
 const ROLES = [
-  { value: 'admin',           label: 'Administrator sustava' },
+  { value: 'admin',           label: 'Administrator' },
   { value: 'data_admin',      label: 'Administrator podataka' },
-  { value: 'verifier',        label: 'Verifikator podataka' },
-  { value: 'station_manager', label: 'Upravljač postajom' },
-  { value: 'authority',       label: 'Nadležno tijelo' },
+  { value: 'verifier',        label: 'Verifikator' },
+  
 ]
 
 function Login() {
