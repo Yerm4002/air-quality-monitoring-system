@@ -38,7 +38,7 @@ function ImportLogs() {
         Import logovi
       </h2>
       <p style={{ fontSize: '13px', color: '#666', marginBottom: '16px' }}>
-        Pregled automatskih uvoza mjernih podataka sa stanica. Kolektor radi svakih 5 minuta i upisuje nova mjerenja u bazu.
+       Pregled automatskih uvoza mjernih podataka sa stanica. Kolektor radi svakih 5 minuta i upisuje nova mjerenja u bazu. Prikazuje se posljednjih 100 zapisa.
       </p>
 
       {/* Summary */}
@@ -57,28 +57,65 @@ function ImportLogs() {
         </div>
       </div>
 
-      {/* Filteri */}
-      <div style={{ background: 'white', borderRadius: '8px', padding: '16px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', display: 'flex', gap: '16px', alignItems: 'flex-end' }}>
-        <div>
-          <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Postaja</label>
-          <select value={filterStation} onChange={e => { setFilterStation(e.target.value); setCurrentPage(1) }}
-            style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
-            <option value="all">Sve postaje</option>
-            {stations.filter(s => s !== 'all').map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Datum</label>
-          <input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); setCurrentPage(1) }}
-            style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }} />
-        </div>
-        {(filterStation !== 'all' || filterDate) && (
-          <button onClick={() => { setFilterStation('all'); setFilterDate(''); setCurrentPage(1) }}
-            style={{ padding: '6px 12px', background: '#f0f4f8', border: '1px solid #ddd', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
-            ✕ Resetuj filtere
-          </button>
-        )}
-      </div>
+{/* Filteri */}
+<div style={{ background: 'white', borderRadius: '8px', padding: '16px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', display: 'flex', gap: '16px', alignItems: 'flex-end' }}>
+  <div>
+    <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Postaja</label>
+    <select value={filterStation} onChange={e => { setFilterStation(e.target.value); setCurrentPage(1) }}
+      style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+      <option value="all">Sve postaje</option>
+      {stations.filter(s => s !== 'all').map(s => <option key={s} value={s}>{s}</option>)}
+    </select>
+  </div>
+  <div>
+  <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>
+    Datum <span style={{ fontWeight: '400', color: '#aaa' }}>(opciono)</span>
+  </label>
+  <div style={{ display: 'flex', gap: '6px' }}>
+    <select
+      value={filterDate.split('-')[0] || ''}
+      onChange={e => { setFilterDate(e.target.value || ''); setCurrentPage(1) }}
+      style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+      <option value="">Godina</option>
+      {[...new Set(logs.map(l => l.run_at.slice(0,4)))].sort().reverse().map(y => (
+        <option key={y} value={y}>{y}</option>
+      ))}
+    </select>
+    <select
+      value={filterDate.split('-')[1] || ''}
+      onChange={e => {
+        const y = filterDate.split('-')[0] || ''
+        setFilterDate(y && e.target.value ? `${y}-${e.target.value}` : y)
+        setCurrentPage(1)
+      }}
+      style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+      <option value="">Mjesec</option>
+      {['01','02','03','04','05','06','07','08','09','10','11','12'].map((m,i) => (
+        <option key={m} value={m}>{['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec'][i]}</option>
+      ))}
+    </select>
+    <select
+      value={filterDate.split('-')[2] || ''}
+      onChange={e => {
+        const [y,m] = filterDate.split('-')
+        setFilterDate(y && m && e.target.value ? `${y}-${m}-${e.target.value}` : filterDate.slice(0,7) || '')
+        setCurrentPage(1)
+      }}
+      style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
+      <option value="">Dan</option>
+      {Array.from({length: 31}, (_, i) => String(i+1).padStart(2,'0')).map(d => (
+        <option key={d} value={d}>{d}</option>
+      ))}
+    </select>
+  </div>
+</div>
+  {(filterStation !== 'all' || filterDate) && (
+    <button onClick={() => { setFilterStation('all'); setFilterDate(''); setCurrentPage(1) }}
+      style={{ padding: '6px 12px', background: '#f0f4f8', border: '1px solid #ddd', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
+      ✕ Resetuj filtere
+    </button>
+  )}
+</div>
 
       <div style={{ background: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
