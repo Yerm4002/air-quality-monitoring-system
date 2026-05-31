@@ -128,7 +128,10 @@ function AdminDashboard() {
               <li
                 key={item.key}
                 className={`sidebar-item ${activePage === item.key ? 'active' : ''}`}
-                onClick={() => setActivePage(item.key)}
+                onClick={() => {
+                  if (item.key === 'validation') setValidationFilter({ station: 'All', pollutant: 'All' })
+                  setActivePage(item.key)
+                }}
               >
                 <span className="sidebar-icon">{item.icon}</span>
                 <span className="sidebar-label">{item.label}</span>
@@ -276,7 +279,7 @@ function AdminDashboard() {
           </>
         )}
 
-        {activePage === 'validation'  && <ValidationTable initialStation={validationFilter.station} initialPollutant={validationFilter.pollutant} />}
+        {activePage === 'validation'  && <ValidationTable key={`${validationFilter.station}-${validationFilter.pollutant}`} initialStation={validationFilter.station} initialPollutant={validationFilter.pollutant} />}
         {activePage === 'stations'    && <StationManagement />}
         {activePage === 'statistics'  && <StatisticsCharts />}
         {activePage === 'users'       && isAdmin && <UserManagement />}
