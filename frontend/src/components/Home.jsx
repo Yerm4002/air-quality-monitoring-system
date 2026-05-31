@@ -2,6 +2,7 @@ import { useState } from 'react'
 import StationRow, { AQI_INFO } from './StationCard.jsx'
 import AQIMap from './Map.jsx'
 import StationPanel from './StationPanel.jsx'
+import { IconExcel } from './icons/NavIcons.jsx'
 import './Home.css'
 
 const STATIONS = [
@@ -52,16 +53,21 @@ function Home() {
       </div>
 
       <div className="legend-bar">
-        <span className="legend-label">Indeks kvalitete zraka:</span>
-        {AQI_LEGEND.map((item) => (
-          <span
-            key={item.level}
-            className="legend-item"
-            style={{ background: item.color, color: item.textColor }}
-          >
-            {item.label}
-          </span>
-        ))}
+        <div className="legend-header">
+          <span className="legend-title">Indeks kvalitete zraka</span>
+          <span className="legend-desc">EU skala — niži indeks znači bolji zrak</span>
+        </div>
+        <div className="legend-scale">
+          {AQI_LEGEND.map((item) => (
+            <span
+              key={item.level}
+              className={`legend-item aqi-level-${item.level}`}
+            >
+              <span className="legend-dot" aria-hidden="true" />
+              {item.label}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="controls-bar">
@@ -91,7 +97,10 @@ function Home() {
           </select>
         </div>
 
-        <button className="export-btn">Export u Excel</button>
+        <button className="export-btn">
+          <IconExcel />
+          <span>Export u Excel</span>
+        </button>
       </div>
 
       <AQIMap stations={STATIONS} onStationClick={setSelectedStation} />
@@ -104,6 +113,14 @@ function Home() {
       )}
 
       <div className="table-wrapper">
+        <div className="table-toolbar">
+          <div className="table-toolbar-left">
+            <h2 className="table-title">Mjerne postaje</h2>
+            <span className="table-subtitle">Satni prosjeci koncentracija</span>
+          </div>
+          <span className="table-count">{filtered.length} postaja</span>
+        </div>
+        <div className="table-scroll">
         <table className="stations-table">
           <thead>
             <tr>
@@ -124,6 +141,7 @@ function Home() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <p className="disclaimer">

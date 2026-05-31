@@ -1,3 +1,5 @@
+@import './themes.css';
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -7,12 +9,21 @@
   padding: 0;
 }
 
+html {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #eef2f7;
-  color: #2c3e50;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
   min-height: 100vh;
   font-size: 14px;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 a {
@@ -23,4 +34,8 @@ a {
 button {
   font-family: inherit;
   cursor: pointer;
+}
+
+select {
+  color-scheme: light dark;
 }

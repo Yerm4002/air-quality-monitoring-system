@@ -55,8 +55,7 @@ function AQIMap({ stations, onStationClick }) {
                 <div className="map-tooltip">
                   <strong>{station.name}</strong>
                   <span
-                    className="map-tooltip-aqi"
-                    style={{ background: aqi.color, color: aqi.textColor }}
+                    className={`map-tooltip-aqi aqi-level-${station.aqi ?? 0}`}
                   >
                     {aqi.label}
                   </span>

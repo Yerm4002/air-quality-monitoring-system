@@ -1,55 +1,67 @@
+@import './AQI.css';
+
 .map-section {
-  background: white;
-  border: 1px solid #d4dce8;
-  border-radius: 4px;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.3s ease;
+}
+
+.map-section:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .map-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  background: #f5f8fc;
-  border-bottom: 1px solid #d4dce8;
+  padding: 14px 22px;
+  background: var(--bg-muted);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.3s ease;
 }
 
 .map-section-title {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: #0d3560;
+  color: var(--text-heading);
+  letter-spacing: -0.01em;
 }
 
 .map-section-hint {
   font-size: 0.76rem;
-  color: #8a9aaa;
+  color: var(--text-accent);
+  font-weight: 500;
 }
 
 .leaflet-map {
   height: 420px;
   width: 100%;
+  filter: var(--map-tile-filter);
+  transition: filter 0.3s ease;
 }
 
-/* Tooltip */
 .map-tooltip {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-width: 170px;
+  gap: 8px;
+  min-width: 175px;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 .map-tooltip strong {
   font-size: 0.88rem;
-  color: #0d3560;
+  color: var(--text-heading);
 }
 
 .map-tooltip-aqi {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 3px;
+  padding: 4px 12px;
   font-size: 0.78rem;
-  font-weight: 700;
   align-self: flex-start;
 }
 
@@ -59,19 +71,31 @@
 }
 
 .map-tooltip-table td {
-  padding: 2px 6px;
+  padding: 3px 6px;
   font-size: 0.8rem;
-  color: #2c3e50;
+  color: var(--text-primary);
 }
 
 .map-tooltip-table td:first-child {
   font-weight: 600;
-  color: #5a6a7a;
+  color: var(--text-secondary);
   padding-left: 0;
 }
 
 .map-tooltip-time {
   font-size: 0.73rem;
-  color: #9aabb0;
+  color: var(--text-muted);
   margin-top: 2px;
+}
+
+[data-theme='dark'] .leaflet-tooltip {
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme='dark'] .leaflet-tooltip-top:before {
+  border-top-color: var(--border);
 }

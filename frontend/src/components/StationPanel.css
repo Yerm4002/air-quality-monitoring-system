@@ -1,15 +1,21 @@
+@import './AQI.css';
+
 .station-panel {
   position: fixed;
   top: 0;
   right: 0;
   width: 420px;
   height: 100vh;
-  background: white;
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.18);
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-panel);
   z-index: 500;
   display: flex;
   flex-direction: column;
-  animation: slideIn 0.22s ease-out;
+  animation: slideIn 0.3s ease-out;
+  transition: background 0.3s ease;
 }
 
 @keyframes slideIn {
@@ -21,76 +27,85 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  background: #0d3560;
-  color: white;
+  padding: 18px 22px;
+  background: var(--bg-table-head);
+  color: var(--text-inverse);
   flex-shrink: 0;
 }
 
 .panel-header-left {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .panel-station-name {
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .panel-aqi-badge {
   display: inline-block;
-  padding: 2px 10px;
-  border-radius: 3px;
+  padding: 5px 14px;
   font-size: 0.76rem;
-  font-weight: 700;
   align-self: flex-start;
 }
 
 .panel-close {
-  background: rgba(255,255,255,0.15);
-  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: white;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   font-size: 0.88rem;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: all 0.3s ease;
   flex-shrink: 0;
 }
 
 .panel-close:hover {
-  background: rgba(255,255,255,0.28);
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.08);
 }
 
 .panel-body {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+  background: var(--bg-panel-body);
+  transition: background 0.3s ease;
 }
 
-/* Current readings row */
 .panel-readings {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  background: #f5f8fc;
-  border: 1px solid #d4dce8;
-  border-radius: 4px;
-  padding: 12px;
+  gap: 10px;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s ease;
+}
+
+.panel-readings:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .reading-item {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 0.82rem;
 }
 
@@ -103,26 +118,34 @@
 
 .reading-label {
   font-weight: 600;
-  color: #3a4a5a;
+  color: var(--text-secondary);
   min-width: 34px;
 }
 
 .reading-value {
-  color: #2c3e50;
+  color: var(--text-primary);
 }
 
-/* Chart sections */
 .panel-section {
-  border: 1px solid #d4dce8;
-  border-radius: 4px;
-  padding: 12px 8px 8px;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 12px 12px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s ease;
+}
+
+.panel-section:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .panel-section-title {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #0d3560;
-  margin-bottom: 8px;
+  color: var(--text-accent);
+  margin-bottom: 10px;
   padding-left: 6px;
 }
 
@@ -130,7 +153,7 @@
   display: flex;
   gap: 14px;
   padding-left: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .chart-legend span {
@@ -138,5 +161,13 @@
   align-items: center;
   gap: 5px;
   font-size: 0.78rem;
-  color: #3a4a5a;
+  color: var(--text-secondary);
+}
+
+.panel-section .recharts-default-legend {
+  color: var(--text-secondary);
+}
+
+.panel-section .recharts-legend-item-text {
+  color: var(--text-secondary) !important;
 }
