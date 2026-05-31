@@ -47,7 +47,7 @@ function generateForecast(station) {
     const bandHigh   = Math.min(6, aqiLevel + (seededRand(station.id * 2 + d * 7) > 0.45 ? 1 : 0))
 
     return {
-      label:    `Dan +${d}`,
+      label:    `${date.getDate()}. ${['januar','februar','mart','april','maj','juni','juli','august','septembar','oktobar','novembar','decembar'][date.getMonth()]} ${date.getFullYear()}.`,
       date:     date.toLocaleDateString('bs-BA', { weekday: 'long', day: 'numeric', month: 'long' }),
       shortDate: date.toLocaleDateString('bs-BA', { day: '2-digit', month: '2-digit' }),
       aqiLevel,
@@ -122,7 +122,7 @@ function Prognoza() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1 className="page-title">Prognoza kvalitete zraka</h1>
+        <h1 className="page-title">Prognoza kvaliteta zraka</h1>
         <p className="page-subtitle">
           Predviđanje AQI indeksa za sljedeća 3 dana zasnovano na modelu mašinskog učenja (LSTM).
         </p>
@@ -136,7 +136,7 @@ function Prognoza() {
 
       <div className="controls-bar" style={{ marginTop: '20px' }}>
         <div className="control-group">
-          <label>Mjerna postaja:</label>
+          <label>Mjerna stanica:</label>
           <select value={stationId} onChange={e => setStationId(Number(e.target.value))}>
             {STATIONS.filter(s => s.status === 'active').map(s =>
               <option key={s.id} value={s.id}>{s.name}</option>
@@ -214,7 +214,7 @@ function Prognoza() {
       </div>
 
       <div className="forecast-table-section">
-        <h2 className="section-title">Predviđene koncentracije onečišćivača — {station.name}</h2>
+        <h2 className="section-title">Predviđene koncentracije zagađivača — {station.name}</h2>
         <div className="table-wrapper">
           <table className="stations-table">
             <thead>
@@ -254,7 +254,7 @@ function Prognoza() {
       </div>
 
       <div className="forecast-disclaimer">
-        Prognoza je generisana LSTM modelom treniranim na historijskim podacima mjernih postaja ZDK.
+        Prognoza je generisana LSTM modelom treniranim na historijskim podacima mjernih stanica ZDK.
         Tačnost prognoze opada s povećanjem vremenskog horizonta. Ova prognoza služi informativno i
         ne zamjenjuje zvanične meteorološke i ekološke upozorenje nadležnih institucija.
       </div>

@@ -106,27 +106,24 @@ router.put('/:id/validate', authenticateToken, authorizeRoles('admin', 'verifier
   }
 
   try {
-    // Upsert into validations so re-validating a measurement replaces the previous decision
-    await supabase
-      .from('validations')
-      .upsert({
-        measurement_id: req.params.id,
-        validated_by: req.user.id,
-        validated_value: validated_value || null,
+    const [validationResult, measurementResult] = await Promise.all([
+      supabase.from('validations').upsert({
+        measurement_id:   req.params.id,
+        validated_by:     req.user.id,
+        validated_value:  validated_value || null,
         validation_status
-      });
+      }),
+      supabase.from('measurements')
+        .update({ validation_status })
+        .eq('measurement_id', req.params.id)
+        .select()
+        .single()
+    ]);
 
-    // Update the status on the measurement itself so it is visible in queries
-    const { data, error } = await supabase
-      .from('measurements')
-      .update({ validation_status })
-      .eq('measurement_id', req.params.id)
-      .select()
-      .single();
+    if (measurementResult.error || !measurementResult.data)
+      return res.status(404).json({ error: 'Mjerenje nije pronađeno' });
 
-    if (error || !data) return res.status(404).json({ error: 'Mjerenje nije pronađeno' });
-
-    res.json({ measurement: data });
+    res.json({ measurement: measurementResult.data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });

@@ -41,7 +41,7 @@ function Login() {
       <div className="login-card">
         <div className="login-header">
           <h1 className="login-title">Prijava u sistem</h1>
-          <p className="login-sub">Kvaliteta zraka ZDK — Admin panel</p>
+          <p className="login-sub">Kvalitet zraka ZDK — Admin panel</p>
         </div>
 
         {error && <div className="login-error">{error}</div>}

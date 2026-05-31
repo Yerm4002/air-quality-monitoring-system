@@ -1,5 +1,43 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { api } from '../../api.js'
+
+const TOAST_STYLES = {
+  success:  { background: '#166534', border: '#bbf7d0', icon: '✓' },
+  error:    { background: '#991b1b', border: '#fecaca', icon: '✕' },
+  warning:  { background: '#854d0e', border: '#fef08a', icon: '⚠' },
+  info:     { background: '#1e3a5f', border: '#bfdbfe', icon: 'ℹ' },
+}
+
+function Toast({ toasts }) {
+  return (
+    <>
+      <style>{`
+        @keyframes slideInRight {
+          from { transform: translateX(110%); opacity: 0; }
+          to   { transform: translateX(0);    opacity: 1; }
+        }
+        @keyframes fadeOut {
+          from { opacity: 1; }
+          to   { opacity: 0; }
+        }
+        .vt-toast { animation: slideInRight 0.3s ease; }
+        .vt-toast.leaving { animation: fadeOut 0.3s ease forwards; }
+      `}</style>
+      <div style={{ position: 'fixed', top: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '10px', pointerEvents: 'none' }}>
+        {toasts.map(t => {
+          const s = TOAST_STYLES[t.type] ?? TOAST_STYLES.info
+          return (
+            <div key={t.id} className={`vt-toast${t.leaving ? ' leaving' : ''}`}
+              style={{ background: s.background, border: `1px solid ${s.border}`, color: 'white', padding: '14px 20px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '12px', minWidth: '280px', maxWidth: '380px', boxShadow: '0 8px 24px rgba(0,0,0,0.25)', pointerEvents: 'auto' }}>
+              <span style={{ fontSize: '18px', fontWeight: '700', flexShrink: 0 }}>{s.icon}</span>
+              <span style={{ fontSize: '13px', fontWeight: '600', lineHeight: '1.4' }}>{t.message}</span>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
 
 function toRow(m) {
   return {
@@ -13,12 +51,20 @@ function toRow(m) {
   }
 }
 
-function ValidationTable() {
+function ValidationTable({ initialStation = 'All', initialPollutant = 'All' }) {
   const [measurements, setMeasurements] = useState([])
   const [loading, setLoading] = useState(true)
-  const [filterStation, setFilterStation] = useState('All')
-  const [filterPollutant, setFilterPollutant] = useState('All')
+  const [filterStation, setFilterStation] = useState(initialStation)
+  const [filterPollutant, setFilterPollutant] = useState(initialPollutant)
   const [filterStatus, setFilterStatus] = useState('pending')
+  const [toasts, setToasts] = useState([])
+
+  const showToast = useCallback((message, type = 'success') => {
+    const id = Date.now()
+    setToasts(prev => [...prev, { id, message, type, leaving: false }])
+    setTimeout(() => setToasts(prev => prev.map(t => t.id === id ? { ...t, leaving: true } : t)), 2700)
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000)
+  }, [])
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 20
   const role = localStorage.getItem('role')
@@ -61,44 +107,53 @@ function ValidationTable() {
       : new Date(a.timestamp) - new Date(b.timestamp)
   })
   const handleBulkApprove = async () => {
-    if (!window.confirm(`Prihvatiti svih ${filtered.filter(m => m.status === 'pending').length} pending mjerenja?`)) return
     const pending = filtered.filter(m => m.status === 'pending')
-    for (const m of pending) {
-      await api.put(`/api/measurements/${m.id}/validate`, { validation_status: 'accepted' }).catch(() => {})
-    }
+    if (!window.confirm(`Prihvatiti svih ${pending.length} pending mjerenja?`)) return
+    await Promise.all(pending.map(m =>
+      api.put(`/api/measurements/${m.id}/validate`, { validation_status: 'accepted' }).catch(() => {})
+    ))
     setMeasurements(prev => prev.map(m => pending.find(p => p.id === m.id) ? { ...m, status: 'accepted' } : m))
+    showToast(`✓ ${pending.length} mjerenja su prihvaćena`, 'success')
   }
-  
+
   const handleBulkReject = async () => {
     const note = window.prompt('Razlog odbijanja za sva mjerenja (obavezno):')
     if (!note?.trim()) return
     const pending = filtered.filter(m => m.status === 'pending')
-    for (const m of pending) {
-      await api.put(`/api/measurements/${m.id}/validate`, { validation_status: 'rejected' }).catch(() => {})
-    }
+    await Promise.all(pending.map(m =>
+      api.put(`/api/measurements/${m.id}/validate`, { validation_status: 'rejected' }).catch(() => {})
+    ))
     setMeasurements(prev => prev.map(m => pending.find(p => p.id === m.id) ? { ...m, status: 'rejected' } : m))
+    showToast(`${pending.length} mjerenja su odbijena`, 'error')
   }
   const totalPages = Math.ceil(filtered.length / itemsPerPage)
   const displayed = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
 
   const handleApprove = async (id) => {
+    setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'accepted' } : m))
+    showToast('Mjerenje je uspješno prihvaćeno', 'success')
     try {
       await api.put(`/api/measurements/${id}/validate`, { validation_status: 'accepted' })
-      setApprovedId(id)
-      setTimeout(() => setApprovedId(null), 1000)
-      setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'accepted' } : m))
-    } catch { alert('Greška pri prihvatanju mjerenja') }
+    } catch {
+      setMeasurements(prev => prev.map(m => m.id === id ? { ...m, status: 'pending' } : m))
+      showToast('Greška — promjena poništena', 'error')
+    }
   }
 
   const handleReject = async () => {
-    if (!rejectNote.trim()) { alert('Bilješka o odbijanju je obavezna!'); return }
+    if (!rejectNote.trim()) { showToast('Bilješka o odbijanju je obavezna!', 'warning'); return }
+    const targetId = rejectTarget.id
+    setMeasurements(prev => prev.map(m => m.id === targetId ? { ...m, status: 'rejected' } : m))
+    setRejectModalOpen(false)
+    setRejectNote('')
+    setRejectTarget(null)
+    showToast('Mjerenje je odbačeno', 'error')
     try {
-      await api.put(`/api/measurements/${rejectTarget.id}/validate`, { validation_status: 'rejected' })
-      setMeasurements(prev => prev.map(m => m.id === rejectTarget.id ? { ...m, status: 'rejected' } : m))
-      setRejectModalOpen(false)
-      setRejectNote('')
-      setRejectTarget(null)
-    } catch { alert('Greška pri odbijanju mjerenja') }
+      await api.put(`/api/measurements/${targetId}/validate`, { validation_status: 'rejected' })
+    } catch {
+      setMeasurements(prev => prev.map(m => m.id === targetId ? { ...m, status: 'pending' } : m))
+      showToast('Greška — promjena poništena', 'error')
+    }
   }
 
   const handleOpenModal = (m) => {
@@ -110,17 +165,28 @@ function ValidationTable() {
 
   const handleCorrect = async () => {
     if (!correctedValue) return
-    if (!correctionNote.trim()) { alert('Bilješka o korekciji je obavezna!'); return }
+    if (!correctionNote.trim()) { showToast('Bilješka o korekciji je obavezna!', 'warning'); return }
+    const targetId    = selectedM.id
+    const oldValue    = selectedM.value
+    const newValue    = Number(correctedValue)
+    const note        = correctionNote
+    const unit        = selectedM.unit
+    setMeasurements(prev => prev.map(m =>
+      m.id === targetId ? { ...m, status: 'corrected', value: newValue, correctionNote: note } : m
+    ))
+    setModalOpen(false)
+    showToast(`Mjerenje korigovano: ${oldValue} → ${newValue} ${unit}`, 'info')
     try {
-      await api.put(`/api/measurements/${selectedM.id}/validate`, {
+      await api.put(`/api/measurements/${targetId}/validate`, {
         validation_status: 'accepted',
-        validated_value: Number(correctedValue)
+        validated_value: newValue
       })
+    } catch {
       setMeasurements(prev => prev.map(m =>
-        m.id === selectedM.id ? { ...m, status: 'corrected', value: Number(correctedValue), correctionNote } : m
+        m.id === targetId ? { ...m, status: 'pending', value: oldValue } : m
       ))
-      setModalOpen(false)
-    } catch { alert('Greška pri korekciji mjerenja') }
+      showToast('Greška — korekcija poništena', 'error')
+    }
   }
 
   const statusBadge = (status) => {
@@ -142,6 +208,7 @@ function ValidationTable() {
 
   return (
     <div>
+      <Toast toasts={toasts} />
       
       <p style={{ fontSize: '13px', color: '#666', marginBottom: '16px' }}>
         Pregled mjerenja koja čekaju validaciju. Prihvati, odbaci ili koriguj vrijednosti.

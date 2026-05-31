@@ -1,28 +1,42 @@
-import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet'
+import { useEffect } from 'react'
+import { MapContainer, TileLayer, CircleMarker, Tooltip, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { getAQIInfo } from '../utils/eaqi.js'
 import './Map.css'
 
-const STATION_COORDS = {
-  1:  [44.1992, 17.9128],  // AMS-1 Zenica-Centar     44°11'57''N 17°54'46''E
-  2:  [44.1953, 17.9319],  // AMS-2 Zenica-Radakovo   44°11'43''N 17°55'55''E
-  3:  [44.2256, 17.8911],  // AMS-3 Zenica-Tetovo     44°13'32''N 17°53'28''E
-  4:  [44.2022, 17.9006],  // AMS-4 Zenica-Brist      44°12'08''N 17°54'02''E
-  5:  [44.2894, 17.9072],  // AMS-5 Vranduk           44°17'22''N 17°54'26''E
-  6:  [44.1147, 18.1206],  // AMS-6 Kakanj-Doboj      44°06'53''N 18°07'14''E
-  7:  [43.9947, 18.1756],  // AMS-7 Visoko            43°59'41''N 18°10'32''E
-  8:  [44.5531, 18.0975],  // Maglaj (aproksimativno)
-  9:  [44.6183, 17.9833],  // Tešanj (aproksimativno)
-  10: [44.7308, 18.0842],  // Doboj  (aproksimativno)
+function ZoneController({ zone, stations }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (zone === 'Sve zone') {
+      map.flyTo([44.35, 18.0], 10, { duration: 1.2 })
+      return
+    }
+    const zoneStations = stations.filter(s => s.zone === zone && s.lat && s.lng)
+    if (!zoneStations.length) return
+
+    if (zoneStations.length === 1) {
+      map.flyTo([zoneStations[0].lat, zoneStations[0].lng], 13, { duration: 1.2 })
+    } else {
+      const lats = zoneStations.map(s => s.lat)
+      const lngs = zoneStations.map(s => s.lng)
+      map.flyToBounds(
+        [[Math.min(...lats) - 0.02, Math.min(...lngs) - 0.04],
+         [Math.max(...lats) + 0.02, Math.max(...lngs) + 0.04]],
+        { duration: 1.2, padding: [40, 40] }
+      )
+    }
+  }, [zone, stations])
+
+  return null
 }
 
-
-function AQIMap({ stations, onStationClick }) {
+function AQIMap({ stations, onStationClick, zone }) {
   return (
     <div className="map-section">
       <div className="map-section-header">
-        <h2 className="map-section-title">Karta mjernih postaja</h2>
-        <span className="map-section-hint">Kliknite na postaju za detalje</span>
+        <h2 className="map-section-title">Karta mjernih stanica</h2>
+        <span className="map-section-hint">Kliknite na stanicu za detalje</span>
       </div>
       <MapContainer
         center={[44.35, 18.0]}
@@ -38,14 +52,14 @@ function AQIMap({ stations, onStationClick }) {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <ZoneController zone={zone} stations={stations} />
         {stations.map((station) => {
-          const coords = STATION_COORDS[station.id]
-          if (!coords) return null
+          if (!station.lat || !station.lng) return null
           const aqi = getAQIInfo(station)
           return (
             <CircleMarker
               key={station.id}
-              center={coords}
+              center={[station.lat, station.lng]}
               radius={10}
               pathOptions={{
                 fillColor: aqi.color,

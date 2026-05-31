@@ -189,7 +189,7 @@ function AQIHealthAdvisory() {
 
       {expanded && warned.length === 0 && (
         <div className="adv-all-ok">
-          Sve postaje bilježe prihvatljiv kvalitet zraka. Nema posebnih preporuka.
+          Sve stanice bilježe prihvatljiv kvalitet zraka. Nema posebnih preporuka.
         </div>
       )}
     </div>

@@ -2,7 +2,22 @@ import { MapContainer, TileLayer, Circle, Tooltip } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { AQI_INFO, calculateEAQI } from '../utils/eaqi.js'
 
-const DAY_TABS = ['Danas', 'Dan +1', 'Dan +2', 'Dan +3']
+const MONTHS = ['januar','februar','mart','april','maj','juni','juli','august','septembar','oktobar','novembar','decembar']
+
+function formatDate(date) {
+  return `${date.getDate()}. ${MONTHS[date.getMonth()]} ${date.getFullYear()}.`
+}
+
+function getDayTabs() {
+  const tabs = ['Danas']
+  for (let d = 1; d <= 3; d++) {
+    const date = new Date()
+    date.setDate(date.getDate() + d)
+    tabs.push(formatDate(date))
+  }
+  return tabs
+}
+const DAY_TABS = getDayTabs()
 
 function ForecastMap({ allForecasts, selectedDay, onDayChange }) {
   return (
@@ -81,7 +96,7 @@ function CircleWrapper({ station, aqiLevel, aqiInfo, confidence, dayData, select
             className="map-tooltip-aqi"
             style={{ background: aqiInfo.color, color: aqiInfo.textColor }}
           >
-            {selectedDay === 0 ? 'Trenutni' : `Dan +${selectedDay}`}: {aqiInfo.label}
+            {DAY_TABS[selectedDay]}: {aqiInfo.label}
           </span>
           {confidence != null && (
             <span style={{ fontSize: '0.8rem', color: '#555' }}>

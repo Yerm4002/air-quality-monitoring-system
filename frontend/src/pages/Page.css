@@ -89,8 +89,40 @@
 }
 
 .empty-state {
-  padding: 40px; text-align: center; color: #8a9aaa;
-  font-size: 0.88rem; background: white; border: 1px solid #d4dce8; border-radius: 4px;
+  padding: 48px 32px;
+  text-align: center;
+  background: white;
+  border: 1px solid #d4dce8;
+  border-radius: 10px;
+}
+
+.empty-state-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  font-size: 1.4rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.empty-state-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e3a5f;
+  margin-bottom: 8px;
+}
+
+.empty-state-sub {
+  font-size: 0.87rem;
+  color: #64748b;
+  max-width: 480px;
+  margin: 0 auto;
+  line-height: 1.6;
 }
 .empty-cell { text-align: center; padding: 2rem; color: #8a9aaa; font-size: 0.88rem; }
 

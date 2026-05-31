@@ -355,7 +355,7 @@ function MjerenjaTab({ station, hours, chartData, chartLoading }) {
       </div>
 
       <div className="panel-section">
-        <h3 className="panel-section-title">Raspodjela onečišćivača</h3>
+        <h3 className="panel-section-title">Raspodjela zagađivača</h3>
         <ResponsiveContainer width="100%" height={240}>
           <PieChart>
             <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={95} paddingAngle={3} dataKey="value">

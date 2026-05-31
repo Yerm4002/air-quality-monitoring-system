@@ -290,7 +290,7 @@ async function main() {
           pollutant_id:      poll.pollutant_id,
           value:             parseFloat(value.toFixed(2)),
           timestamp:         ts.toISOString(),
-          validation_status: 'pending',
+          validation_status: 'accepted',
           source:            'fhmz',
         });
       }

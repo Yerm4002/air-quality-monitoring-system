@@ -101,10 +101,27 @@ async function collectLatestReadings() {
         rowsInserted = inserts.length;
         console.log(`[Collector] Upisano ${inserts.length} mjerenja`);
 
-        // Insert alerts for all threshold exceedances
+        // Insert alerts only if no unresolved alert exists for that station+pollutant
         if (alerts.length > 0) {
-          await supabase.from('alerts').insert(alerts);
-          console.log(`[Collector] Kreirano ${alerts.length} upozorenja.`);
+          const { data: existing } = await supabase
+            .from('alerts')
+            .select('station_id, pollutant_id')
+            .eq('is_resolved', false)
+
+          const existingSet = new Set(
+            (existing || []).map(a => `${a.station_id}_${a.pollutant_id}`)
+          )
+
+          const newAlerts = alerts.filter(
+            a => !existingSet.has(`${a.station_id}_${a.pollutant_id}`)
+          )
+
+          if (newAlerts.length > 0) {
+            await supabase.from('alerts').insert(newAlerts)
+            console.log(`[Collector] Kreirano ${newAlerts.length} novih upozorenja.`)
+          } else {
+            console.log('[Collector] Sva upozorenja već postoje, ništa novo.')
+          }
         }
 
         // Recalculate AQI for every station that got new readings
@@ -160,8 +177,8 @@ async function startLatestReadingsCollector() {
     console.error('[Collector] Greška pri pokretanju:', err.message);
   }
 
-  // Run every 5 minutes
-  cron.schedule('*/5 * * * *', () => {
+  // Run every hour
+  cron.schedule('0 * * * *', () => {
     collectLatestReadings().catch(err => console.error('[Collector] Greška:', err.message));
   });
 
