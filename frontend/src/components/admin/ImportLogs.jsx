@@ -63,7 +63,7 @@ function ImportLogs() {
     <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Postaja</label>
     <select value={filterStation} onChange={e => { setFilterStation(e.target.value); setCurrentPage(1) }}
       style={{ padding: '6px 10px', borderRadius: '4px', border: '1px solid #ddd', fontSize: '13px' }}>
-      <option value="all">Sve postaje</option>
+      <option value="all">Sve stanice</option>
       {stations.filter(s => s !== 'all').map(s => <option key={s} value={s}>{s}</option>)}
     </select>
   </div>

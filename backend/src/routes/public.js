@@ -204,13 +204,17 @@ router.get('/documents', async (req, res) => {
   }
 });
 
-// GET /api/public/alerts — returns all alerts ordered by most recent first; no authentication required
+// GET /api/public/alerts — returns active (unresolved) alerts from the last 7 days
 router.get('/alerts', async (req, res) => {
   try {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
     const { data, error } = await supabase
       .from('alerts')
       .select('alert_id, alert_level, message, is_resolved, created_at, stations(station_name), pollutants(name)')
-      .order('created_at', { ascending: false });
+      .eq('is_resolved', false)
+      .gte('created_at', sevenDaysAgo)
+      .order('created_at', { ascending: false })
+      .limit(200)
 
     if (error) throw error;
     res.json({ alerts: data });

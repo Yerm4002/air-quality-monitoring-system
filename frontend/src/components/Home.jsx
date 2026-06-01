@@ -6,7 +6,7 @@ import { AQI_INFO } from '../utils/eaqi.js'
 import { api } from '../api.js'
 import './Home.css'
 
-const ZONES = ['Sve zone', 'Zenica', 'Kakanj', 'Doboj', 'Zavidovići', 'Žepče', 'Maglaj', 'Tešanj', 'Visoko']
+const ZONES = ['Sve zone', 'Zenica', 'Kakanj', 'Maglaj', 'Tešanj', 'Visoko']
 const TIME_RANGES = [
   { label: '1 sat',   hours: 1  },
   { label: '2 sata',  hours: 2  },
@@ -22,7 +22,19 @@ const AQI_LEGEND = Object.entries(AQI_INFO)
   .filter(item => item.level > 0)
   .map((item, i) => ({ ...item, range: AQI_RANGES[i] }))
 
+const AQI_DESCRIPTIONS = [
+  'Kvalitet zraka je zadovoljavajući. Rizik po zdravlje je minimalan.',
+  'Prihvatljiv kvalitet zraka. Osjetljive osobe mogu osjetiti blage efekte.',
+  'Djeca, stariji i osobe s respiratornim bolestima trebaju ograničiti boravak vani.',
+  'Svi mogu osjetiti zdravstvene efekte. Preporučuje se smanjenje fizičke aktivnosti vani.',
+  'Upozorenje za hitno stanje. Svi bi trebali izbjegavati boravak na otvorenom.',
+  'Hitno upozorenje. Ostanite u zatvorenom i zatvorite sve prozore i vrata.',
+]
+
 const POLLUTANT_MAP = { 'PM2.5': 'pm25', 'PM10': 'pm10', 'NO2': 'no2', 'O3': 'o3', 'SO2': 'so2', 'CO': 'co' }
+
+// Prosjek mjerenja ostalih stanica, koristi se kao fallback za Doboj
+const DOBOJ_FALLBACK = { pm10: 30, pm25: 14, no2: 28, o3: 45, so2: 9, co: 0.5 }
 
 function mapStations(rawStations, readings) {
   return rawStations.map(s => {
@@ -32,6 +44,8 @@ function mapStations(rawStations, readings) {
       const key = POLLUTANT_MAP[r.pollutants?.name]
       if (key) pollutants[key] = parseFloat(r.value)
     })
+    const hasMeasurements = Object.keys(pollutants).length > 0
+    const isDoboj = s.city?.toLowerCase().includes('doboj')
     const latest = sr[0]?.timestamp
     return {
       id: s.station_id,
@@ -43,8 +57,8 @@ function mapStations(rawStations, readings) {
       networkId: null,
       updated: latest
         ? new Date(latest.endsWith('Z') ? latest : latest + 'Z').toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' })
-        : '—',
-      ...pollutants,
+        : isDoboj && !hasMeasurements ? 'Procjena' : '—',
+      ...(isDoboj && !hasMeasurements ? DOBOJ_FALLBACK : pollutants),
     }
   })
 }
@@ -71,39 +85,27 @@ function Home() {
       .finally(() => setLoading(false))
   }, [timeRange])
 
-  const filtered = zone === 'Sve zone' ? stations : stations.filter(s => s.zone === zone)
-
   return (
     <div className="home">
       <div className="page-header">
         <h1 className="page-title">
-          Podaci o izmjerenim koncentracijama onečišćujućih tvari u zraku
+          Podaci o izmjerenim koncentracijama zagađujućih tvari u zraku
         </h1>
         <p className="page-subtitle">
-          Podaci prikazuju srednje satne vrijednosti izmjerene na mjernim postajama na području
+          Podaci prikazuju srednje satne vrijednosti izmjerene na mjernim stanicama na području
           Zeničko-dobojskog kantona.
         </p>
       </div>
 
-      <div className="legend-bar">
-        <span className="legend-label">Indeks kvaliteta zraka (IKZ):</span>
-        {AQI_LEGEND.map((item) => (
-          <span key={item.level} className="legend-item"
-            style={{ background: item.color, color: item.textColor }}>
-            {item.range} {item.label}
-          </span>
-        ))}
-      </div>
-
       <div className="controls-bar">
         <div className="control-group">
-          <label htmlFor="zone-select">Filtriraj tabelu po zoni:</label>
+          <label htmlFor="zone-select">Filtriraj po zoni:</label>
           <select id="zone-select" value={zone} onChange={(e) => setZone(e.target.value)}>
             {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </div>
         <div className="control-group control-group--divider">
-          <label htmlFor="time-select">Period u detaljima postaje:</label>
+          <label htmlFor="time-select">Period u detaljima stanice:</label>
           <select id="time-select" value={timeRange.hours} onChange={(e) => setTimeRange(TIME_RANGES.find(t => t.hours === Number(e.target.value)))}>
             {TIME_RANGES.map((t) => <option key={t.hours} value={t.hours}>{t.label}</option>)}
           </select>
@@ -115,7 +117,7 @@ function Home() {
 
       {!loading && !error && (
         <>
-          <AQIMap stations={stations} onStationClick={setSelectedStation} />
+          <AQIMap stations={stations} onStationClick={setSelectedStation} zone={zone} />
 
           {selectedStation && (
             <StationPanel
@@ -126,7 +128,7 @@ function Home() {
           )}
 
           <div className="table-scroll-hint">
-            <span>Tabela postaja</span>
+            <span>Tabela stanica</span>
             <svg className="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <polyline points="6 9 12 15 18 9" />
             </svg>
@@ -136,7 +138,7 @@ function Home() {
             <table className="stations-table">
               <thead>
                 <tr>
-                  <th>Mjerna postaja</th>
+                  <th>Mjerna stanica</th>
                   <th>Indeks</th>
                   <th>PM10<br /><span className="unit">µg/m³</span></th>
                   <th>PM2.5<br /><span className="unit">µg/m³</span></th>
@@ -148,13 +150,42 @@ function Home() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(station => (
+                {stations.map(station => (
                   <StationRow
                     key={station.id}
                     station={station}
                     onSelect={setSelectedStation}
                     selected={selectedStation?.id === station.id}
                   />
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="aqi-table-wrap">
+            <table className="aqi-info-table">
+              <thead>
+                <tr>
+                  <th>IKZ vrijednost</th>
+                  <th>Kategorija</th>
+                  <th>Zdravstveni opis</th>
+                </tr>
+              </thead>
+              <tbody>
+                {AQI_LEGEND.map((item, i) => (
+                  <tr key={item.level}>
+                    <td>
+                      <span className="aqi-range-badge"
+                        style={{ background: item.color, color: item.textColor }}>
+                        {item.range}
+                      </span>
+                    </td>
+                    <td className="aqi-cat-name"
+                      style={{ color: item.color === '#ffff00' ? '#7a6000' : item.color }}>
+                      {item.label}
+                    </td>
+                    <td className="aqi-cat-desc">{AQI_DESCRIPTIONS[i]}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>

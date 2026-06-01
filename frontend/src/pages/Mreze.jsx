@@ -358,7 +358,7 @@ function Mreze() {
                 </div>
 
                 {net.municipalities.length === 0 ? (
-                  <p className="no-stations-msg">Nema postaja u ovoj mreži.</p>
+                  <p className="no-stations-msg">Nema stanica u ovoj mreži.</p>
                 ) : (
                   <>
                     <div className="mreze__municipalities-grid">
@@ -368,7 +368,7 @@ function Mreze() {
                             <span className="mreze__muni-pin">📍</span>
                             <span className="mreze__muni-name">{zone}</span>
                             <span className="municipality-count">
-                              {zoneStations.length} postaj{zoneStations.length === 1 ? 'a' : zoneStations.length < 5 ? 'e' : 'a'}
+                              {zoneStations.length} {zoneStations.length === 1 ? 'stanica' : zoneStations.length < 5 ? 'stanice' : 'stanica'}
                             </span>
                           </div>
 

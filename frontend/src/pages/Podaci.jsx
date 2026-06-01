@@ -245,16 +245,15 @@ function DataTable({ rows, dataType, pollutant }) {
           <th>{pollutant.label} ({pollutant.unit})</th>
           <th>IKZ kategorija</th>
           <th>Granična vrijednost</th>
-          <th>Prekoračenje</th>
         </tr>
       </thead>
       <tbody>
         {rows.length === 0
-          ? <tr><td colSpan="5" className="empty-cell">Nema podataka.</td></tr>
+          ? <tr><td colSpan="4" className="empty-cell">Nema podataka.</td></tr>
           : rows.map((r, i) => {
               const badge = aqiBadge(r.value, pollutant.key)
               return (
-                <tr key={i} className={`station-row ${r.exceeds ? 'row--exceeds' : ''}`}>
+                <tr key={i} className="station-row">
                   <td>{r.label}</td>
                   <td><strong>{r.value}</strong></td>
                   <td>
@@ -263,7 +262,6 @@ function DataTable({ rows, dataType, pollutant }) {
                     </span>
                   </td>
                   <td>{pollutant.limit} {pollutant.unit}</td>
-                  <td>{r.exceeds ? <span className="exceed-flag">⚠ DA</span> : '—'}</td>
                 </tr>
               )
             })}
@@ -395,7 +393,7 @@ function Podaci() {
         setStations(data.stations)
         if (data.stations.length > 0) setStationId(data.stations[0].station_id)
       })
-      .catch(() => setError('Nije moguće učitati listu postaja.'))
+      .catch(() => setError('Nije moguće učitati listu stanica.'))
       .finally(() => setLoadingStations(false))
   }, [])
 
@@ -515,20 +513,20 @@ function Podaci() {
       <div className="page-header">
         <h1 className="page-title">Pregled mjernih podataka</h1>
         <p className="page-subtitle">
-          Pretraživanje izmjerenih koncentracija po postaji, onečišćujućoj tvari i vremenskom periodu.
+          Pretraživanje izmjerenih koncentracija po stanici, zagađivaču i vremenskom periodu.
         </p>
       </div>
 
       {/* Filters */}
       <div className="controls-bar">
         <div className="control-group">
-          <label>Mjerna postaja:</label>
+          <label>Mjerna stanica:</label>
           <select value={stationId ?? ''} onChange={e => setStationId(Number(e.target.value))} disabled={loadingStations}>
             {stations.map(s => <option key={s.station_id} value={s.station_id}>{s.station_name}</option>)}
           </select>
         </div>
         <div className="control-group">
-          <label>Onečišćujuća tvar:</label>
+          <label>Zagađivač:</label>
           <select value={pollutantKey} onChange={e => setPollutant(e.target.value)}>
             {POLLUTANTS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>

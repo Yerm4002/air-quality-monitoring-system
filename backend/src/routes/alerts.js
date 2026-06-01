@@ -21,35 +21,18 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// GET /api/alerts/unresolved — returns only alerts that have not been resolved yet
+// GET /api/alerts/unresolved — returns the most recent unresolved alerts (max 300)
 router.get('/unresolved', authenticateToken, async (req, res) => {
   try {
-    let allAlerts = []
-    let from = 0
-    const pageSize = 1000
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('*, stations(station_id, station_name), pollutants(pollutant_id, name)')
+      .eq('is_resolved', false)
+      .order('created_at', { ascending: false })
+      .limit(300)
 
-    while (true) {
-      const { data, error } = await supabase
-        .from('alerts')
-        .select('*, stations(station_id, station_name), pollutants(pollutant_id, name)')
-        .eq('is_resolved', false)
-        .order('created_at', { ascending: false })
-        .range(from, from + pageSize - 1)
-
-      if (error) throw error
-      if (!data.length) break
-
-      allAlerts.push(...data)
-
-      if (data.length < pageSize) break
-
-      from += pageSize
-    }
-
-    const ids = [...new Set(allAlerts.map(a => a.station_id))]
-    
-
-    res.json({ alerts: allAlerts })
+    if (error) throw error
+    res.json({ alerts: data })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: 'Greška na serveru' })

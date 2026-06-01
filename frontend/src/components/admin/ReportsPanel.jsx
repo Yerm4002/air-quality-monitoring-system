@@ -75,7 +75,7 @@ function ReportsPanel() {
   
   const fetchReport = async () => {
     if (!isAqi && (!selectedStation || !selectedPollutant)) {
-      setFilterError('Odaberi postaju i polutant prije generisanja izvještaja.')
+      setFilterError('Odaberi stanicu i polutant prije generisanja izvještaja.')
       return
     }
     setFilterError('')
@@ -259,7 +259,7 @@ doc.save(`izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOStrin
   return (
     <div>
       <p style={{ fontSize: '13px', color: '#666', marginBottom: '16px' }}>
-        Generišite statističke izvještaje o kvaliteti zraka po postaji, polutantu i periodu.
+        Generišite statističke izvještaje o kvaliteta zraka po stanici, polutantu i periodu.
       </p>
 
       {/* Filter panel */}
@@ -267,7 +267,7 @@ doc.save(`izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOStrin
 
         {/* Uputstvo */}
         <div style={{ background: '#e8f0fe', borderRadius: '6px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', color: '#1a5491' }}>
-          <strong>Kako koristiti:</strong> Odaberi tip → postaju → polutant → period → klikni Prikaži. CSV i PDF postaju dostupni nakon prikaza.
+          <strong>Kako koristiti:</strong> Odaberi tip → stanicu → polutant → period → klikni Prikaži. CSV i PDF postaju dostupni nakon prikaza.
         </div>
 
         {/* Tip izvještaja */}
@@ -293,10 +293,10 @@ doc.save(`izvjestaj_${currentType?.label}_${stationName}_${new Date().toISOStrin
         {!isAqi && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
             <div>
-              <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Postaja</label>
+              <label style={{ fontSize: '11px', color: '#666', fontWeight: '600', display: 'block', marginBottom: '4px' }}>Stanica</label>
               <select value={selectedStation} onChange={e => setSelectedStation(e.target.value)}
                 style={{ width: '100%', padding: '8px 10px', borderRadius: '4px', border: `1px solid ${filterError && !selectedStation ? '#c0392b' : '#ddd'}`, fontSize: '13px' }}>
-                <option value="">Odaberi postaju</option>
+                <option value="">Odaberi stanicu</option>
                 {stations.map(s => <option key={s.station_id} value={s.station_id}>{s.station_name}</option>)}
               </select>
             </div>

@@ -9,7 +9,7 @@ function StationManagement() {
   useEffect(() => {
     api.get('/api/stations')
       .then(data => { setStations(data.stations); setLoading(false) })
-      .catch(() => { setError('Greška pri učitavanju postaja'); setLoading(false) })
+      .catch(() => { setError('Greška pri učitavanju stanica'); setLoading(false) })
   }, [])
 
   if (loading) return <div style={{ padding: '20px' }}>Učitavanje...</div>
@@ -18,7 +18,7 @@ function StationManagement() {
   return (
     <div>
       <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#1a5491', marginBottom: '20px' }}>
-        Upravljanje postajama
+        Upravljanje stanicama
       </h2>
       <div style={{ background: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>

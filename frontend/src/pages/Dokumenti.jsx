@@ -10,14 +10,11 @@ import imgMethodology  from '../assets/methodology.png'
 import imgLaw          from '../assets/law.png'
 
 const CATEGORIES = [
-  { key: 'all',          label: 'Svi dokumenti'            },
-  { key: 'izvjestaji',   label: 'Godišnji izvještaji'       },
-  { key: 'planovi',      label: 'Akcijski planovi'          },
-  { key: 'studije',      label: 'Studije ekvivalencije'     },
-  { key: 'kalibracija',  label: 'Kalibracija i održavanje' },
-  { key: 'metodologija', label: 'Metodologija'              },
-  { key: 'propisi',      label: 'Zakonodavstvo'             },
-  { key: 'ostalo',       label: 'Ostalo'                    },
+  { key: 'all',        label: 'Svi dokumenti'        },
+  { key: 'izvjestaji', label: 'Godišnji izvještaji'   },
+  { key: 'planovi',    label: 'Akcijski planovi'      },
+  { key: 'studije',    label: 'Studije ekvivalencije' },
+  { key: 'ostalo',     label: 'Ostalo'                },
 ]
 
 const CATEGORY_ICONS = {

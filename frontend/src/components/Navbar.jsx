@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { label: 'Obavijesti', path: '/obavijesti' },
   { label: 'Dokumenti',  path: '/dokumenti'  },
   { label: 'Prognoza',   path: '/prognoza'   },
-  { label: 'Kontakt',    path: '/kontakt'    },
+  { label: 'Kontakt', path: '/kontakt' },
 ]
 
 const ADMIN_ROLES = ['admin', 'data_admin', 'verifier', 'station_manager', 'authority']
@@ -50,9 +50,9 @@ function Navbar() {
         <div className="navbar-brand">
           <div className="navbar-logo"><img src={myImage} alt="logo" /></div>
           <div>
-            <span className="navbar-title-main">Kvaliteta zraka u ZENIČKO-DOBOJSKOM KANTONU</span>
+            <span className="navbar-title-main">Kvalitet zraka u ZENIČKO-DOBOJSKOM KANTONU</span>
             <span className="navbar-title-sub">
-              Mreža za praćenje kvalitete zraka – Zeničko-dobojski kanton
+              Mreža za praćenje kvaliteta zraka – Zeničko-dobojski kanton
             </span>
           </div>
         </div>

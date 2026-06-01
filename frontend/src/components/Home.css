@@ -55,6 +55,66 @@
   white-space: nowrap;
 }
 
+/* AQI info table */
+.aqi-table-wrap {
+  margin: 12px 0 4px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.aqi-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+  background: white;
+}
+
+.aqi-info-table thead tr {
+  background: #f8fafc;
+}
+
+.aqi-info-table th {
+  padding: 9px 14px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.aqi-info-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.aqi-info-table tr:last-child td {
+  border-bottom: none;
+}
+
+.aqi-range-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.aqi-cat-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.aqi-cat-desc {
+  color: #475569;
+  line-height: 1.5;
+}
+
 /* Controls bar */
 .controls-bar {
   display: flex;

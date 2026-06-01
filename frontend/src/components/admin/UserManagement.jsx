@@ -4,7 +4,7 @@ import { api } from '../../api.js'
 const ROLE_LABELS = {
   admin:           'Administrator',
   data_admin:      'Admin podataka',
-  station_manager: 'Upravljač postajom',
+  station_manager: 'Upravljač stanicom',
   verifier:        'Verifikator',
   authority:       'Nadležno tijelo',
 }

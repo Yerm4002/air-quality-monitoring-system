@@ -60,7 +60,7 @@ function Obavijesti() {
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState(null)
 
-  const [filter,          setFilter]          = useState('all')
+  const [filter,          setFilter]          = useState('active')
   const [filterStation,   setFilterStation]   = useState('all')
   const [filterPollutant, setFilterPollutant] = useState('all')
   const [filterLevel,     setFilterLevel]     = useState('all')
@@ -145,23 +145,15 @@ function Obavijesti() {
       <div className="page-header">
         <h1 className="page-title">Obavijesti i upozorenja</h1>
         <p className="page-subtitle">
-          Prekoračenja graničnih vrijednosti, prekidi rada postaja i statusne obavijesti.
+          Prekoračenja graničnih vrijednosti, prekidi rada stanica i statusne obavijesti.
         </p>
       </div>
 
       <div className="controls-bar">
         <div className="control-group">
-          <label>Status:</label>
-          <select value={filter} onChange={e => setFilter(e.target.value)}>
-            <option value="all">Sve</option>
-            <option value="active">Aktivne</option>
-            <option value="resolved">Riješene</option>
-          </select>
-        </div>
-        <div className="control-group">
-          <label>Postaja:</label>
+          <label>Stanica:</label>
           <select value={filterStation} onChange={e => setFilterStation(e.target.value)}>
-            <option value="all">Sve postaje</option>
+            <option value="all">Sve stanice</option>
             {stations.map(s => (
               <option key={s.station_id} value={s.station_name}>{s.station_name}</option>
             ))}
@@ -209,7 +201,7 @@ function Obavijesti() {
         <div className="subscribe-box">
           <h3 className="subscribe-title">Pretplata na email obavijesti</h3>
           <p className="subscribe-desc">
-            Primajte email kada sistem generira novo upozorenje za odabranu postaju i nivo alarma.
+            Primajte email kada sistem generira novo upozorenje za odabranu stanicu i nivo alarma.
           </p>
           <form className="subscribe-form" onSubmit={handleSubscribe}>
             <div className="control-group">
@@ -262,7 +254,7 @@ function Obavijesti() {
               <div>
                 <div className="filter-advisory-title" style={{ color: adv.color }}>{adv.title}</div>
                 <div className="filter-advisory-station" style={{ color: adv.color }}>
-                  Postaja: <strong>{filterStation === 'all' ? 'Sve postaje' : filterStation}</strong>
+                  Stanica: <strong>{filterStation === 'all' ? 'Sve stanice' : filterStation}</strong>
                 </div>
               </div>
             </div>
@@ -281,7 +273,19 @@ function Obavijesti() {
       {!loading && !error && (
         <div className="alerts-grouped">
           {Object.keys(grouped).length === 0 && (
-            <div className="empty-state">Nema obavijesti za odabrane filtere.</div>
+            <div className="empty-state">
+              <div className="empty-state-icon">✓</div>
+              <div className="empty-state-title">Nema aktivnih upozorenja</div>
+              <div className="empty-state-sub">
+                {filterStation !== 'all' && filterLevel !== 'all'
+                  ? `Nema prekoračenja za stanicu "${filterStation}" na nivou "${LEVEL_INFO[filterLevel]?.label ?? filterLevel}" u posljednjih 7 dana.`
+                  : filterStation !== 'all'
+                  ? `Stanica "${filterStation}" nije zabilježila prekoračenja graničnih vrijednosti u posljednjih 7 dana.`
+                  : filterLevel !== 'all'
+                  ? `Nisu zabilježena upozorenja nivoa "${LEVEL_INFO[filterLevel]?.label ?? filterLevel}" u posljednjih 7 dana.`
+                  : 'Sve mjerne stanice bilježe vrijednosti unutar propisanih granica. Kvalitet zraka je zadovoljavajući.'}
+              </div>
+            </div>
           )}
           {Object.entries(grouped).map(([dateLabel, items]) => (
             <div key={dateLabel} className="alert-day-group">
@@ -301,7 +305,7 @@ function Obavijesti() {
                 return (
                   <div
                     key={alert.alert_id}
-                    className={`alert-card ${alert.is_resolved ? 'alert-card--resolved' : ''}`}
+                    className="alert-card"
                     style={{ borderLeftColor: info.color }}
                   >
                     <div className="alert-header">
@@ -311,7 +315,6 @@ function Obavijesti() {
                       <span className="alert-station">{station}</span>
                       {pollutant && <span className="alert-pollutant">{pollutant}</span>}
                       <span className="alert-date">{time}</span>
-                      {alert.is_resolved && <span className="alert-resolved-tag">Riješeno</span>}
                     </div>
                     <p className="alert-message">
                       {alert.message?.replace(/\d+\.\d{3,}/g, n => parseFloat(n).toFixed(2))}
