@@ -1,33 +1,48 @@
-import { useState } from 'react'
-import myImage from '../assets/images.jpeg'
+import { useState, useEffect } from 'react'
+import { NavLink } from 'react-router-dom'
+import myImage from '../assets/institut-logo.jpg'
 import './Navbar.css'
 
 const NAV_ITEMS = [
-  { label: 'Naslovna', submenu: [] },
-  {
-    label: 'Mreže',
-    submenu: ['Državna mreža', 'Lokalne mreže', 'Manuelne postaje'],
-  },
-  {
-    label: 'Podaci',
-    submenu: ['Satni podaci', 'Dnevni podaci', 'Godišnji izvještaji', 'Export podataka'],
-  },
-  {
-    label: 'Servisi',
-    submenu: ['Prognoza kvalitete zraka', 'Upozorenja i alarmi', 'API pristup'],
-  },
-  {
-    label: 'Obavijesti',
-    submenu: ['Prekoračenja graničnih vrijednosti', 'Arhiva obavijesti'],
-  },
-  {
-    label: 'Dokumenti',
-    submenu: ['Godišnji izvještaji', 'Metodologija mjerenja', 'Zakonodavstvo'],
-  },
+  { label: 'Naslovna',   path: '/'           },
+  { label: 'Mreže',      path: '/mreze'      },
+  { label: 'Podaci',     path: '/podaci'     },
+  { label: 'Obavijesti', path: '/obavijesti' },
+  { label: 'Dokumenti',  path: '/dokumenti'  },
+  { label: 'Prognoza',   path: '/prognoza'   },
+  { label: 'Kontakt', path: '/kontakt' },
 ]
 
+const ADMIN_ROLES = ['admin', 'data_admin', 'verifier', 'station_manager', 'authority']
+
+const ROLE_LABELS = {
+  admin:           'Administrator',
+  data_admin:      'Administrator podataka',
+  verifier:        'Verifikator',
+  station_manager: 'Verifikator',
+  authority:       'Nadležno tijelo',
+}
+
 function Navbar() {
-  const [activeMenu, setActiveMenu] = useState(null)
+  const [auth, setAuth] = useState(() => ({
+    token: localStorage.getItem('token'),
+    role:  localStorage.getItem('role'),
+  }))
+
+  useEffect(() => {
+    const sync = () => setAuth({
+      token: localStorage.getItem('token'),
+      role:  localStorage.getItem('role'),
+    })
+    window.addEventListener('authChange', sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('authChange', sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+
+  const isAdminUser = !!auth.token && ADMIN_ROLES.includes(auth.role)
 
   return (
     <nav className="navbar">
@@ -35,36 +50,34 @@ function Navbar() {
         <div className="navbar-brand">
           <div className="navbar-logo"><img src={myImage} alt="logo" /></div>
           <div>
-            <span className="navbar-title-main">Kvaliteta zraka u ZDK</span>
+            <span className="navbar-title-main">Kvalitet zraka u ZENIČKO-DOBOJSKOM KANTONU</span>
             <span className="navbar-title-sub">
-              Mreža za praćenje kvalitete zraka – Zeničko-dobojski kanton
+              Mreža za praćenje kvaliteta zraka – Zeničko-dobojski kanton
             </span>
           </div>
         </div>
-        <div className="navbar-emblem">🇧🇦</div>
+        <div className="navbar-right">
+          {isAdminUser ? (
+            <NavLink to="/admin" className="admin-panel-btn">
+              <span className="admin-panel-icon">⚙</span>
+              {ROLE_LABELS[auth.role] ?? auth.role}
+            </NavLink>
+          ) : (
+            <NavLink to="/login" className="login-btn">Prijava</NavLink>
+          )}
+          <div className="navbar-emblem">🇧🇦</div>
+        </div>
       </div>
 
       <div className="navbar-menu">
         {NAV_ITEMS.map((item) => (
-          <div
-            key={item.label}
-            className="nav-item"
-            onMouseEnter={() => item.submenu.length > 0 && setActiveMenu(item.label)}
-            onMouseLeave={() => setActiveMenu(null)}
-          >
-            <button className="nav-button">
+          <div key={item.label} className="nav-item">
+            <NavLink
+              to={item.path}
+              className={({ isActive }) => `nav-button ${isActive ? 'nav-button--active' : ''}`}
+            >
               {item.label}
-              {item.submenu.length > 0 && <span className="nav-arrow">▾</span>}
-            </button>
-            {activeMenu === item.label && item.submenu.length > 0 && (
-              <ul className="nav-submenu">
-                {item.submenu.map((sub) => (
-                  <li key={sub} className="nav-submenu-item">
-                    <button>{sub}</button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            </NavLink>
           </div>
         ))}
       </div>

@@ -1,0 +1,292 @@
+/* ── Layout ── */
+.ktk-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 28px;
+  align-items: start;
+  margin-top: 28px;
+}
+
+/* ── Cards ── */
+.ktk-form-card,
+.ktk-info-card {
+  background: white;
+  border: 1px solid #e0e8f0;
+  border-radius: 12px;
+  padding: 28px 28px 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.ktk-info-card + .ktk-info-card {
+  margin-top: 16px;
+}
+
+/* ── Error banner ── */
+.ktk-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff5f5;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  font-size: 0.85rem;
+  color: #c0392b;
+}
+
+.ktk-error-banner a {
+  color: #17376e;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: underline;
+}
+
+/* ── Two-column name+email row ── */
+.ktk-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* ── Field ── */
+.ktk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.ktk-field:last-of-type {
+  margin-bottom: 20px;
+}
+
+.ktk-field label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #2c3e50;
+  letter-spacing: 0.02em;
+}
+
+.ktk-req {
+  color: #e74c3c;
+  margin-left: 2px;
+}
+
+.ktk-field input,
+.ktk-field select,
+.ktk-field textarea {
+  padding: 10px 14px;
+  border: 1.5px solid #d0dce8;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #1a2a3a;
+  background: #fafcff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+}
+
+.ktk-field input:focus,
+.ktk-field select:focus,
+.ktk-field textarea:focus {
+  border-color: #17376e;
+  box-shadow: 0 0 0 3px rgba(26, 84, 145, 0.12);
+  background: white;
+}
+
+.ktk-field input:disabled,
+.ktk-field select:disabled,
+.ktk-field textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ktk-field textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.ktk-input--error {
+  border-color: #e74c3c !important;
+  background: #fff8f8 !important;
+}
+
+.ktk-field-error {
+  font-size: 0.78rem;
+  color: #e74c3c;
+  font-weight: 600;
+}
+
+/* ── Submit button ── */
+.ktk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 28px;
+  background: #1a3a5c;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  letter-spacing: 0.02em;
+}
+
+.ktk-btn:hover:not(:disabled) {
+  background: #17376e;
+  transform: translateY(-1px);
+}
+
+.ktk-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ktk-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── Info sidebar ── */
+.ktk-info-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9aabb0;
+  margin: 0 0 16px;
+}
+
+.ktk-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ktk-info-item:last-child {
+  margin-bottom: 0;
+}
+
+.ktk-info-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+  width: 24px;
+  text-align: center;
+}
+
+.ktk-info-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9aabb0;
+  margin-bottom: 2px;
+}
+
+.ktk-info-value {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1a2a3a;
+}
+
+a.ktk-info-value {
+  color: #17376e;
+  text-decoration: none;
+}
+
+a.ktk-info-value:hover {
+  text-decoration: underline;
+}
+
+/* ── FAQ ── */
+.ktk-faq {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ktk-faq li strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #1a3a5c;
+  margin-bottom: 4px;
+}
+
+.ktk-faq li p {
+  font-size: 0.82rem;
+  color: #5a6a7a;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ── Success screen ── */
+.ktk-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 60px 24px;
+  gap: 12px;
+}
+
+.ktk-success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-radius: 50%;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.ktk-success h2 {
+  font-size: 1.5rem;
+  color: #1a3a5c;
+  margin: 0;
+}
+
+.ktk-success p {
+  font-size: 0.92rem;
+  color: #5a6a7a;
+  max-width: 400px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.ktk-success .ktk-btn {
+  margin-top: 12px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .ktk-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .ktk-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .ktk-form-card,
+  .ktk-info-card {
+    padding: 20px 18px;
+  }
+}

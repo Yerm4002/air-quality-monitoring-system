@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"require\\('multer'\\); console.log\\('ok'\\)\")",
+      "Bash(node scripts/backfill.js --days 365)",
+      "Bash(npm install *)",
+      "Bash(npx playwright *)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\Korisnik\\\\Documents\\\\fakultet\\\\VI_semester\\\\software-engineering\\\\air-quality-monitoring-system\\\\backend\" -Recurse -File)",
+      "Bash(Select-Object -First 50)",
+      "Bash(Format-Table FullName)"
+    ]
+  }
+}

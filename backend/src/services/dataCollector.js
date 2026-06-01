@@ -1,43 +1,65 @@
 const fs = require('fs');
 const path = require('path');
 const iconv = require('iconv-lite');
-const pool = require('../db');
+const supabase = require('../db');
+const { calculateAndSaveAQI } = require('./aqiCalculator');
+const { calculateDailyStatsForBatch, calculateMonthlyStatsForBatch } = require('./statisticsService');
 
-const FILE_PATH = path.join(__dirname, '../../data/hourly mean values-merima.txt');
-const COLLECT = new Set(['PM10', 'CO', 'NO2', 'SO2', 'O3']);
+// Path to the CSV file with columns: station_name, pollutant_name, value, timestamp
+const FILE_PATH = path.join(__dirname, '../../data/measurements_zdk_full.csv');
 
-async function ensureFileTracker() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS file_tracker (
-      id SERIAL PRIMARY KEY,
-      last_row_index INTEGER DEFAULT 3,
-      updated_at TIMESTAMP DEFAULT NOW()
-    )
-  `);
-  const result = await pool.query('SELECT id FROM file_tracker LIMIT 1');
-  if (result.rows.length === 0) {
-    await pool.query('INSERT INTO file_tracker (last_row_index) VALUES (3)');
+// Local JSON file that remembers which row was last processed so the cron job can resume after a restart
+const TRACKER_PATH = path.join(__dirname, '../../data/tracker.json');
+
+// Only these pollutants are collected; others present in the file are ignored
+const COLLECT = new Set(['PM10', 'PM2.5', 'CO', 'NO2', 'SO2', 'O3']);
+
+// Parses a timestamp from the file's "M/D/YYYY H:MM AM|PM" format to ISO 8601.
+// Returns null if the value is missing or unparseable (column defaults to CURRENT_TIMESTAMP).
+function parseTimestamp(raw) {
+  if (!raw?.trim()) return null;
+  const match = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i);
+  if (!match) return null;
+  let [, month, day, year, hour, minute, ampm] = match;
+  hour = parseInt(hour, 10);
+  if (ampm.toUpperCase() === 'AM') {
+    if (hour === 12) hour = 0;
+  } else {
+    if (hour !== 12) hour += 12;
   }
+  const date = new Date(Date.UTC(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10), hour, parseInt(minute, 10)));
+  return isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+// Returns the index of the next unprocessed row; initializes the tracker at row 1 (skip header)
+function getLastRowIndex() {
+  if (!fs.existsSync(TRACKER_PATH)) {
+    fs.writeFileSync(TRACKER_PATH, JSON.stringify({ last_row_index: 1 }));
+    return 1;
+  }
+  return JSON.parse(fs.readFileSync(TRACKER_PATH)).last_row_index;
+}
+
+// Persists the current row index to disk so the next run knows where to continue
+function saveLastRowIndex(index) {
+  fs.writeFileSync(TRACKER_PATH, JSON.stringify({ last_row_index: index }));
+}
+
+// Reads the CSV file and returns an array of parsed row objects
+// CSV format: station_name, pollutant_name, value, timestamp
 function parseFile() {
   const buffer = fs.readFileSync(FILE_PATH);
   const content = iconv.decode(buffer, 'ISO-8859-1');
-  return content.split('\n').map(line => line.split('\t'));
+  const lines = content.split('\n').filter(l => l.trim());
+
+  // Skip header row (index 0), parse each data row into an object
+  return lines.slice(1).map(line => {
+    const [station_name, pollutant_name, value, timestamp] = line.split(',').map(v => v?.trim());
+    return { station_name, pollutant_name, value, timestamp };
+  });
 }
 
-function buildColumnMap(rows) {
-  const stationRow = rows[0];
-  const paramRow = rows[1];
-  const map = [];
-  for (let i = 1; i < stationRow.length; i++) {
-    const station = stationRow[i]?.trim();
-    const param = paramRow[i]?.trim();
-    if (station && param) map.push({ colIndex: i, station, param });
-  }
-  return map;
-}
-
+// Returns the alert severity based on how many times the measured value exceeds the legal limit
 function getAlertLevel(value, limit) {
   const ratio = value / limit;
   if (ratio <= 2) return 'medium';
@@ -45,74 +67,85 @@ function getAlertLevel(value, limit) {
   return 'critical';
 }
 
+// Reads one row from the CSV, inserts the measurement, triggers alerts if needed,
+// recalculates AQI and statistics, then advances the tracker by one row
 async function collectData() {
-  await ensureFileTracker();
-
   const rows = parseFile();
-  const { rows: [tracker] } = await pool.query('SELECT id, last_row_index FROM file_tracker LIMIT 1');
-  const rowIndex = tracker.last_row_index;
+  const rowIndex = getLastRowIndex();
 
-  if (rowIndex >= rows.length) {
-    console.log('[DataCollector] No new rows to process.');
+  if (rowIndex > rows.length) {
+    console.log('[DataCollector] Nema novih redova za obradu.');
     return;
   }
 
-  const dataRow = rows[rowIndex];
-  if (!dataRow || !dataRow[0]?.trim()) {
-    console.log(`[DataCollector] Row ${rowIndex} is empty, skipping.`);
-    await pool.query('UPDATE file_tracker SET last_row_index = $1, updated_at = NOW() WHERE id = $2', [rowIndex + 1, tracker.id]);
+  // rowIndex 1 = first data row, but rows array is 0-indexed after slice
+  const dataRow = rows[rowIndex - 1];
+  if (!dataRow || !dataRow.station_name) {
+    saveLastRowIndex(rowIndex + 1);
     return;
   }
 
-  const columnMap = buildColumnMap(rows);
+  const { station_name, pollutant_name, value: rawValue, timestamp } = dataRow;
 
-  const { rows: stations } = await pool.query('SELECT station_id, station_name FROM stations');
-  const { rows: pollutants } = await pool.query('SELECT pollutant_id, name, limit_value FROM pollutants');
+  if (!COLLECT.has(pollutant_name)) {
+    saveLastRowIndex(rowIndex + 1);
+    console.log(`[DataCollector] Red ${rowIndex} preskočen (${pollutant_name} nije u listi).`);
+    return;
+  }
 
-  const stationMap = Object.fromEntries(stations.map(s => [s.station_name, s.station_id]));
+  // Load station and pollutant lookup tables
+  const { data: stations }   = await supabase.from('stations').select('station_id, station_name');
+  const { data: pollutants } = await supabase.from('pollutants').select('pollutant_id, name, limit_value');
+
+  const stationMap   = Object.fromEntries(stations.map(s => [s.station_name, s.station_id]));
   const pollutantMap = Object.fromEntries(pollutants.map(p => [p.name, { id: p.pollutant_id, limit: parseFloat(p.limit_value) }]));
 
-  let inserted = 0;
-  let alertCount = 0;
+  const stationId = stationMap[station_name];
+  const pollutant = pollutantMap[pollutant_name];
 
-  for (const { colIndex, station, param } of columnMap) {
-    if (!COLLECT.has(param)) continue;
-
-    const stationId = stationMap[station];
-    const pollutant = pollutantMap[param];
-    if (!stationId || !pollutant) continue;
-
-    const rawValue = dataRow[colIndex]?.trim();
-    if (!rawValue) continue;
-
-    const value = parseFloat(rawValue);
-    if (isNaN(value)) continue;
-
-    await pool.query(
-      `INSERT INTO measurements (station_id, pollutant_id, value, validation_status)
-       VALUES ($1, $2, $3, 'pending')`,
-      [stationId, pollutant.id, value]
-    );
-    inserted++;
-
-    if (value > pollutant.limit) {
-      const level = getAlertLevel(value, pollutant.limit);
-      await pool.query(
-        `INSERT INTO alerts (station_id, pollutant_id, alert_level, message)
-         VALUES ($1, $2, $3, $4)`,
-        [stationId, pollutant.id, level,
-          `${param} vrijednost ${value} premašuje granicu ${pollutant.limit}`]
-      );
-      alertCount++;
-    }
+  if (!stationId || !pollutant) {
+    saveLastRowIndex(rowIndex + 1);
+    console.log(`[DataCollector] Red ${rowIndex} preskočen (stanica ili polutant nisu pronađeni: ${station_name}, ${pollutant_name}).`);
+    return;
   }
 
-  await pool.query(
-    'UPDATE file_tracker SET last_row_index = $1, updated_at = NOW() WHERE id = $2',
-    [rowIndex + 1, tracker.id]
-  );
+  const value = parseFloat(rawValue);
+  if (isNaN(value)) {
+    saveLastRowIndex(rowIndex + 1);
+    return;
+  }
 
-  console.log(`[DataCollector] Red ${rowIndex} obrađen: ${inserted} mjerenja, ${alertCount} upozorenja.`);
+  // Insert the measurement; use timestamp from file if available, otherwise let DB default to now
+  await supabase.from('measurements').insert({
+    station_id: stationId,
+    pollutant_id: pollutant.id,
+    value,
+    timestamp: timestamp || undefined,
+    validation_status: 'pending',
+    source: 'fhmz'
+  });
+
+  let alertCount = 0;
+
+  // Create an alert if the value exceeds the legal limit
+  if (value > pollutant.limit) {
+    const level = getAlertLevel(value, pollutant.limit);
+    await supabase.from('alerts').insert({
+      station_id: stationId,
+      pollutant_id: pollutant.id,
+      alert_level: level,
+      message: `${pollutant_name} vrijednost ${value} premašuje granicu ${pollutant.limit}`
+    });
+    alertCount++;
+  }
+
+  // Recalculate AQI and statistics for this station
+  await calculateAndSaveAQI([stationId]);
+  await calculateDailyStatsForBatch([{ station_id: stationId, pollutant_id: pollutant.id }]);
+  await calculateMonthlyStatsForBatch([{ station_id: stationId, pollutant_id: pollutant.id }]);
+
+  saveLastRowIndex(rowIndex + 1);
+  console.log(`[DataCollector] Red ${rowIndex} obrađen: ${station_name} - ${pollutant_name} = ${value}, ${alertCount} upozorenja.`);
 }
 
 module.exports = collectData;

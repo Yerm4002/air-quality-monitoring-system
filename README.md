@@ -326,12 +326,71 @@ Responsible for:
 * report generation
 
 ---
+---
+
+# Machine Learning Forecast Module
+
+## Overview
+
+The system includes an **LSTM-based air quality forecast module** that predicts pollutant concentrations up to **72 hours in advance** for monitoring stations across Zenica-Doboj Canton.
+
+## How It Works
+
+1. The ML service fetches the last 72 hours of measurements from the database.
+2. Data is preprocessed and scaled using a trained MinMaxScaler.
+3. The LSTM model generates a 72-hour hourly forecast for each station and pollutant.
+4. The Node.js backend proxies the forecast via `/api/forecast`.
+5. The frontend displays predictions for Day +1, Day +2, and Day +3.
+
+## Model Details
+
+* **Architecture**: LSTM neural network
+* **Input**: 72-hour historical window with 46 features (pollutants, meteorological data, and cyclic time encodings)
+* **Output**: 72-hour forecast for supported pollutant-station combinations
+* **Training data**: Historical measurements from monitoring stations in Zenica-Doboj Canton
+* **Framework**: TensorFlow / Keras
+
+## Stations and Pollutants Covered
+
+| Station  | PM10 | NO₂ | SO₂ |
+| -------- | ---- | --- | --- |
+| Zenica-1 | Yes  | Yes | Yes |
+| Zenica-2 | Yes  | Yes | Yes |
+| Zenica-3 | No   | Yes | Yes |
+| Zenica-4 | No   | Yes | No  |
+| Zenica-5 | No   | No  | Yes |
+| Visoko   | Yes  | No  | Yes |
+| Maglaj   | Yes  | No  | No  |
+
+## AQI Index Calculation
+
+The forecast page calculates the **European Air Quality Index (EAQI)** based on predicted pollutant values using pollutant-specific breakpoints.
+
+If one or more of the required pollutants (PM10, NO₂, SO₂) is unavailable for a station, the AQI is marked as incomplete using `*`.
+
+## Technology Stack
+
+* **Python**
+* **Flask**
+* **TensorFlow / Keras**
+* **scikit-learn**
+* **Supabase**
+
+## Running the ML Service
+
+```bash
+cd ml
+python app.py
+```
+
+The ML service runs on `http://127.0.0.1:5000` and should be started together with the Node.js backend in order for forecast endpoints to work correctly.
+
 
 # Future Improvements
 
 Possible future extensions of the system include:
 
-* Air pollution prediction using machine learning
+* Air pollution prediction using machine learning (IMPLEMENTED)
 * Email or SMS alerts when pollution exceeds safe levels
 * Mobile application version
 * Weather data integration

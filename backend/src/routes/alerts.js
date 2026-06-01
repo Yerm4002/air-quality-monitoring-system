@@ -1,60 +1,121 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const supabase = require('../db');
 const authenticateToken = require('../middleware/auth');
 const authorizeRoles = require('../middleware/roles');
+const { sendAlertEmail } = require('../services/emailService');
 
-// GET /api/alerts - svi autentifikovani korisnici
+// GET /api/alerts — returns all alerts ordered by most recent first
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT a.*, s.station_name, p.name AS pollutant_name
-      FROM alerts a
-      JOIN stations s ON a.station_id = s.station_id
-      JOIN pollutants p ON a.pollutant_id = p.pollutant_id
-      ORDER BY a.created_at DESC
-    `);
-    res.json({ alerts: result.rows });
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('*, stations(station_id, station_name), pollutants(pollutant_id, name)')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json({ alerts: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
-// GET /api/alerts/unresolved
+// GET /api/alerts/unresolved — returns the most recent unresolved alerts (max 300)
 router.get('/unresolved', authenticateToken, async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT a.*, s.station_name, p.name AS pollutant_name
-      FROM alerts a
-      JOIN stations s ON a.station_id = s.station_id
-      JOIN pollutants p ON a.pollutant_id = p.pollutant_id
-      WHERE a.is_resolved = FALSE
-      ORDER BY a.created_at DESC
-    `);
-    res.json({ alerts: result.rows });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Greška na serveru' });
-  }
-});
+    const { data, error } = await supabase
+      .from('alerts')
+      .select('*, stations(station_id, station_name), pollutants(pollutant_id, name)')
+      .eq('is_resolved', false)
+      .order('created_at', { ascending: false })
+      .limit(300)
 
-// PUT /api/alerts/:id/resolve - samo admin
-router.put('/:id/resolve', authenticateToken, authorizeRoles('admin'), async (req, res) => {
+    if (error) throw error
+    res.json({ alerts: data })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: 'Greška na serveru' })
+  }
+})
+
+// POST /api/alerts — manually create a new alert and send an email notification
+// Required body: station_id, alert_level, message
+// Optional body: pollutant_id
+router.post('/', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
+  const { station_id, pollutant_id, alert_level, message } = req.body;
+
+  if (!station_id || !alert_level || !message) {
+    return res.status(400).json({ error: 'station_id, alert_level i message su obavezni' });
+  }
+
   try {
-    const result = await pool.query(`
-      UPDATE alerts SET is_resolved = TRUE WHERE alert_id = $1 RETURNING *
-    `, [req.params.id]);
+    const { data, error } = await supabase
+      .from('alerts')
+      .insert({ station_id, pollutant_id: pollutant_id || null, alert_level, message, is_resolved: false })
+      .select('*, stations(station_id, station_name), pollutants(pollutant_id, name)')
+      .single();
 
-    if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Upozorenje nije pronađeno' });
-    }
+    if (error) throw error;
 
-    res.json({ alert: result.rows[0] });
+    // Send email notification asynchronously — do not block the response
+    sendAlertEmail({
+      station_id,
+      station_name: data.stations?.station_name,
+      pollutant_id,
+      pollutant_name: data.pollutants?.name,
+      alert_level,
+      message
+    }).catch(err => console.error('[Alerts] Email error:', err.message));
+
+    res.status(201).json({ alert: data });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Greška na serveru' });
   }
 });
 
+// PUT /api/alerts/:id/resolve — marks an alert as resolved; admin and data_admin only
+router.put('/:id/resolve', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('alerts')
+      .update({ is_resolved: true })
+      .eq('alert_id', req.params.id)
+      .select()
+      .single();
+
+    if (error || !data) return res.status(404).json({ error: 'Upozorenje nije pronađeno' });
+
+    res.json({ alert: data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Greška na serveru' });
+  }
+});
+// POST /api/alerts/:id/escalate — šalje email notifikaciju adminu
+router.post('/:id/escalate', authenticateToken, authorizeRoles('admin', 'data_admin'), async (req, res) => {
+  try {
+    const { data: alert } = await supabase
+      .from('alerts')
+      .select('*, stations(station_id, station_name), pollutants(pollutant_id, name)')
+      .eq('alert_id', req.params.id)
+      .single()
+
+    if (!alert) return res.status(404).json({ error: 'Alarm nije pronađen' })
+
+    await sendAlertEmail({
+      station_id: alert.station_id,
+      station_name: alert.stations?.station_name,
+      pollutant_name: alert.pollutants?.name,
+      alert_level: alert.alert_level,
+      message: alert.message
+    })
+
+    res.json({ ok: true })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: 'Greška pri slanju maila' })
+  }
+})
 module.exports = router;
