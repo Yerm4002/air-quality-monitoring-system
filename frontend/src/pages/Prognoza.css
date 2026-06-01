@@ -1,255 +1,526 @@
-.forecast-model-badge {
+/* ── Prognoza page ─────────────────────────────────────────────────── */
+
+.prg-page {
+  max-width: 1100px;
+}
+
+.prg-subtitle {
+  font-size: 13px;
+  color: #6b7c9a;
+  margin: 2px 0 0;
+  font-weight: 400;
+}
+
+.prg-model-badge {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  background: #eef2f7;
-  border: 1px solid #d4dce8;
+  padding: 6px 16px;
+  background: #edfdf4;
+  border: 1px solid #a7f3d0;
   border-radius: 20px;
   font-size: 13px;
-  color: #17376e;
-  font-weight: 500;
+  color: #065f46;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.model-dot {
+.prg-model-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #27ae60;
+  background: #10b981;
   flex-shrink: 0;
-  box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.2);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+  animation: prg-pulse 2s infinite;
 }
 
-.forecast-current {
+@keyframes prg-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
+  50%       { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.08); }
+}
+
+/* ── Loading / Error ───────────────────────────────────────────────── */
+
+.prg-loading,
+.prg-error {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 14px;
-  padding: 14px 20px;
-  background: #fff;
-  border: 1px solid #d4dce8;
-  border-radius: 6px;
-  margin-bottom: 20px;
-}
-
-.forecast-current-label {
-  font-size: 13px;
-  color: #666;
-  font-weight: 500;
-}
-
-.forecast-current-badge {
-  padding: 5px 16px;
-  border-radius: 20px;
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.forecast-current-station {
-  font-size: 14px;
-  color: #333;
-}
-
-.forecast-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-bottom: 28px;
-}
-
-.forecast-card {
-  background: #fff;
-  border: 1px solid #d4dce8;
-  border-radius: 8px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-}
-
-.forecast-card-day {
-  font-size: 13px;
-  font-weight: 700;
-  color: #17376e;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.forecast-card-date {
-  font-size: 12px;
-  color: #777;
-  text-transform: capitalize;
-}
-
-.forecast-card-badge {
-  display: inline-block;
-  padding: 8px 18px;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.forecast-card-confidence {
-  font-size: 12px;
+  min-height: 300px;
   color: #555;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
-.confidence-bar-wrap {
-  display: block;
-  height: 6px;
-  background: #e8edf4;
-  border-radius: 3px;
-  overflow: hidden;
+.prg-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #d4dce8;
+  border-top-color: #17376e;
+  border-radius: 50%;
+  animation: prg-spin 0.8s linear infinite;
 }
 
-.confidence-bar-fill {
-  display: block;
-  height: 100%;
-  background: #17376e;
-  border-radius: 3px;
-  transition: width 0.4s ease;
+@keyframes prg-spin {
+  to { transform: rotate(360deg); }
 }
 
-.forecast-card-range {
-  font-size: 11px;
-  color: #888;
-  border-top: 1px solid #f0f3f8;
-  padding-top: 8px;
+.prg-error-icon {
+  font-size: 32px;
+  color: #e53e3e;
 }
 
-.forecast-chart-section,
-.forecast-table-section {
-  background: #fff;
-  border: 1px solid #d4dce8;
-  border-radius: 8px;
-  padding: 20px 24px;
-  margin-bottom: 20px;
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #0d3560;
-  margin: 0 0 16px 0;
-  padding-bottom: 10px;
-  border-bottom: 2px solid #eef2f7;
-}
-
-.forecast-tooltip {
-  background: #fff;
-  border: 1px solid #d4dce8;
-  border-radius: 6px;
-  overflow: hidden;
+.prg-error code {
+  background: #f1f5f9;
+  padding: 3px 8px;
+  border-radius: 4px;
   font-size: 13px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-  min-width: 160px;
 }
 
-.forecast-tooltip-title {
-  padding: 6px 12px;
-  font-weight: 700;
-  font-size: 14px;
-}
+/* ── Disclaimer ────────────────────────────────────────────────────── */
 
-.forecast-tooltip > div:not(.forecast-tooltip-title) {
-  padding: 4px 12px;
-  color: #444;
-}
-
-.cell--exceeds {
-  color: #c0392b;
-  background: #fff5f5;
-}
-
-.forecast-disclaimer {
-  font-size: 12px;
-  color: #888;
+.prg-disclaimer {
+  font-size: 12.5px;
+  color: #6b7c9a;
   background: #f8f9fb;
-  border: 1px solid #e8edf4;
-  border-radius: 6px;
-  padding: 12px 16px;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #17376e;
+  border-radius: 0 6px 6px 0;
+  padding: 10px 16px;
   line-height: 1.6;
   margin-bottom: 20px;
 }
 
-.forecast-map-section {
+/* ── Sections ──────────────────────────────────────────────────────── */
+
+.prg-section {
   background: #fff;
   border: 1px solid #d4dce8;
-  border-radius: 8px;
-  overflow: hidden;
+  border-radius: 10px;
+  padding: 20px 24px;
   margin-bottom: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
-.forecast-map-header {
+.prg-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
-  background: #f5f8fc;
-  border-bottom: 1px solid #d4dce8;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.forecast-leaflet-map {
-  height: 440px;
+.prg-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0d3560;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #eef2f7;
   width: 100%;
 }
 
-.forecast-day-tabs {
+.prg-section-header .prg-section-title {
+  padding-bottom: 0;
+  border-bottom: none;
+  width: auto;
+}
+
+/* ── Day tabs ──────────────────────────────────────────────────────── */
+
+.prg-day-tabs {
   display: flex;
   gap: 6px;
 }
 
-.day-tab {
+.prg-day-tab {
   padding: 6px 14px;
   border: 1px solid #d4dce8;
   border-radius: 20px;
   background: #fff;
   color: #555;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
+  font-family: inherit;
 }
 
-.day-tab:hover {
+.prg-day-tab:hover {
   border-color: #17376e;
   color: #17376e;
 }
 
-.day-tab--active {
+.prg-day-tab--active {
   background: #17376e;
   border-color: #17376e;
   color: #fff;
   font-weight: 600;
 }
 
-.forecast-map-legend {
+/* ── Map ───────────────────────────────────────────────────────────── */
+
+.prg-map-wrap {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  position: relative;
+}
+
+/* Fix Leaflet z-index — prevents map tiles/controls from covering the navbar */
+.prg-leaflet-map .leaflet-pane,
+.prg-leaflet-map .leaflet-top,
+.prg-leaflet-map .leaflet-bottom {
+  z-index: 1 !important;
+}
+
+.prg-leaflet-map .leaflet-control {
+  z-index: 2 !important;
+}
+
+.prg-leaflet-map {
+  height: 400px;
+  width: 100%;
+}
+
+.prg-map-legend {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 10px 16px;
-  border-top: 1px solid #f0f3f8;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e2e8f0;
   background: #fafbfd;
 }
 
-.legend-chip {
+.prg-legend-chip {
   padding: 3px 10px;
   border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
 }
 
+.prg-map-tooltip {
+  font-size: 13px;
+  min-width: 160px;
+}
+
+.prg-map-tooltip strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.prg-map-tooltip table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+
+.prg-map-tooltip td {
+  padding: 2px 6px 2px 0;
+  color: #444;
+}
+
+.prg-map-tooltip td:last-child {
+  text-align: right;
+  font-weight: 600;
+}
+
+.prg-aqi-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+/* ── Station control ───────────────────────────────────────────────── */
+
+.prg-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #555;
+}
+
+.prg-control select {
+  padding: 6px 12px;
+  border: 1px solid #d4dce8;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #333;
+  background: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ── Summary cards ─────────────────────────────────────────────────── */
+
+.prg-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.prg-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fafbfd;
+}
+
+.prg-card-day {
+  font-size: 12px;
+  font-weight: 700;
+  color: #17376e;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.prg-card-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.prg-card-vals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prg-card-val-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.prg-card-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.prg-card-pol {
+  flex: 1;
+  color: #666;
+}
+
+.prg-card-num {
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+/* ── Table ─────────────────────────────────────────────────────────── */
+
+.prg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.prg-table th {
+  text-align: left;
+  padding: 9px 14px;
+  background: #f5f8fc;
+  color: #17376e;
+  font-weight: 700;
+  border-bottom: 2px solid #d4dce8;
+  font-size: 12.5px;
+}
+
+.prg-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0f3f8;
+  color: #333;
+}
+
+.prg-table tr:last-child td {
+  border-bottom: none;
+}
+
+.prg-table tr:hover td {
+  background: #f8fafd;
+}
+
+.prg-table-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.prg-overview-table td,
+.prg-overview-table th {
+  text-align: center;
+}
+
+.prg-overview-table td:first-child,
+.prg-overview-table th:first-child {
+  text-align: left;
+}
+
+/* ── Exceeds limit ─────────────────────────────────────────────────── */
+
+.prg--exceeds {
+  color: #c0392b !important;
+  background: #fff5f5;
+  font-weight: 700;
+}
+
+/* ── No data ───────────────────────────────────────────────────────── */
+
+.prg-nodata {
+  color: #aaa;
+  font-style: italic;
+  font-size: 12px;
+}
+
+/* "n/d" — polutant postoji u modelu ali nema podataka */
+.prg-nd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #92713a;
+  font-size: 12px;
+  font-style: italic;
+  cursor: help;
+  border-bottom: 1px dashed #c9a55a;
+}
+
+.prg-nd-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f0c060;
+  color: #5a3e00;
+  font-size: 9px;
+  font-weight: 700;
+  font-style: normal;
+  flex-shrink: 0;
+}
+
+/* "—" — polutant NIJE u modelu za ovu stanicu, nije mjereno */
+.prg-na {
+  color: #bbb;
+  font-size: 13px;
+}
+
+/* Warning note inside card */
+.prg-incomplete-note {
+  font-size: 11px;
+  color: #92713a;
+  background: #fffbeb;
+  border: 1px solid #f0c060;
+  border-radius: 5px;
+  padding: 4px 8px;
+  line-height: 1.4;
+}
+
+/* Badge with incomplete marker */
+.prg-card-badge--incomplete,
+.prg-table-badge--incomplete {
+  outline: 2px dashed rgba(0,0,0,0.25);
+  outline-offset: 2px;
+}
+
+/* ── Limit note ────────────────────────────────────────────────────── */
+
+.prg-notes {
+  margin-top: 12px;
+}
+
+.prg-footnote {
+  font-size: 11.5px;
+  color: #999;
+  margin: 10px 0 0;
+  font-style: italic;
+}
+
+.prg-note-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.prg-note-dot--red { background: #e53e3e; }
+
+/* ── Chart tooltip ─────────────────────────────────────────────────── */
+
+.prg-tooltip {
+  background: #fff;
+  border: 1px solid #d4dce8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 160px;
+}
+
+.prg-tooltip-title {
+  font-weight: 700;
+  color: #17376e;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.prg-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  color: #444;
+}
+
+.prg-tooltip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.prg-tooltip-row strong {
+  margin-left: auto;
+  color: #1a1a2e;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────── */
+
 @media (max-width: 768px) {
-  .forecast-cards {
+  .prg-cards {
     grid-template-columns: 1fr;
   }
 
-  .forecast-map-header {
+  .prg-section-header {
     flex-direction: column;
-    gap: 10px;
     align-items: flex-start;
+  }
+
+  .prg-section {
+    padding: 14px 16px;
+  }
+
+  .prg-leaflet-map {
+    height: 280px;
   }
 }
